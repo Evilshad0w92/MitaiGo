@@ -13,6 +13,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { normalizeReading, romaji, type DictEntry } from '../lang/dict';
+import { useDictLookup } from '../lang/useDictLookup';
+import { useSettings } from '../settings/SettingsProvider';
 import { Button } from '../ui/components';
 import { MIN_TOUCH, useTheme } from '../ui/theme';
 import { adjustClip, formatClock, type Clip } from './clip';
@@ -44,6 +47,18 @@ export function SaveMomentSheet({ initialClip, durationS, onPreview, onCancel, o
   const [term, setTerm] = useState('');
   const [reading, setReading] = useState('');
   const [meaning, setMeaning] = useState('');
+  // Tras elegir una sugerencia del diccionario se ocultan las demás hasta que vuelvas a escribir.
+  const [picked, setPicked] = useState<string | null>(null);
+  const { settings } = useSettings();
+  const suggestions = useDictLookup(picked === term ? '' : term, settings.nativeLang);
+
+  const pick = (e: DictEntry) => {
+    const word = e.kanji ?? e.kana;
+    setTerm(word);
+    setReading(e.kana);
+    setMeaning(e.meaning);
+    setPicked(word);
+  };
 
   const nudge = (edge: 'start' | 'end', ms: number) => {
     const next = adjustClip(clip, edge, ms, durationS);
@@ -88,18 +103,45 @@ export function SaveMomentSheet({ initialClip, durationS, onPreview, onCancel, o
               style={input}
               value={term}
               onChangeText={setTerm}
-              placeholder={t('moment.term')}
+              placeholder={t('moment.termDict')}
               placeholderTextColor={theme.muted}
+              autoCapitalize="none"
+              autoCorrect={false}
               returnKeyType="next"
             />
+            {suggestions.length > 0 && (
+              <View style={[styles.suggestions, { borderColor: theme.border }]}>
+                {suggestions.map((e) => (
+                  <Pressable
+                    key={e.id}
+                    accessibilityRole="button"
+                    onPress={() => pick(e)}
+                    style={[styles.suggestion, { borderBottomColor: theme.border }]}
+                  >
+                    <Text style={[styles.sugWord, { color: theme.text }]}>
+                      {e.kanji ?? e.kana}
+                      {e.kanji ? <Text style={[styles.sugKana, { color: theme.muted }]}>{`  ${e.kana}`}</Text> : null}
+                    </Text>
+                    <Text style={[styles.sugMeaning, { color: theme.muted }]} numberOfLines={1}>
+                      {e.meaning}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
             <TextInput
               style={input}
               value={reading}
               onChangeText={setReading}
+              onBlur={() => setReading((r) => normalizeReading(r))}
               placeholder={t('moment.reading')}
               placeholderTextColor={theme.muted}
               autoCapitalize="none"
+              autoCorrect={false}
             />
+            {reading.trim() !== '' && (
+              <Text style={[styles.hint, { color: theme.muted }]}>{romaji(normalizeReading(reading))}</Text>
+            )}
             <TextInput
               style={input}
               value={meaning}
@@ -165,5 +207,16 @@ const styles = StyleSheet.create({
   listenText: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   hint: { fontSize: 13 },
   input: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 16 },
+  suggestions: { borderWidth: 1, borderRadius: 10, overflow: 'hidden' },
+  suggestion: {
+    minHeight: MIN_TOUCH,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    justifyContent: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  sugWord: { fontSize: 17, fontWeight: '700' },
+  sugKana: { fontSize: 14, fontWeight: '400' },
+  sugMeaning: { fontSize: 13 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 6 },
 });

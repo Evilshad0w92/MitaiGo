@@ -42,3 +42,6 @@ yarn-error.*
 
 # secrets
 .env
+
+# Caché de tools/build-dict.mjs
+tools/.cache/

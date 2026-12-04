@@ -52,7 +52,10 @@
     "microphoneBody": "Solo se usa si practicas shadowing, para grabar tu voz. La grabación se queda en el dispositivo.",
     "deleteTitle": "Borrar tus datos",
     "deleteBody": "Puedes borrar todo en cualquier momento desde Perfil › Borrar todos mis datos. El borrado es inmediato.",
-    "accept": "Acepto y continuar"
+    "accept": "Acepto y continuar",
+    "dictTitle": "Diccionario",
+    "dictBody": "Este programa usa los archivos del diccionario JMdict. Son propiedad del Electronic Dictionary Research and Development Group y se usan conforme a su licencia (CC BY-SA 4.0).",
+    "dictLink": "EDRDG — JMdict"
   },
   "feed": {
     "loading": "Buscando videos en japonés…",
@@ -90,7 +93,8 @@
     "term": "Palabra o frase que oíste",
     "reading": "Lectura en kana",
     "meaning": "Significado",
-    "optionalHint": "Todo es opcional: también puedes guardar solo el audio."
+    "optionalHint": "Todo es opcional: también puedes guardar solo el audio.",
+    "termDict": "Palabra o frase que oíste (kanji, kana o romaji)"
   },
   "review": {
     "counter": "Quedan {{left}} · Repasadas hoy: {{done}}",
@@ -114,5 +118,17 @@
     "deleteBody": "Se borrarán el momento y su tarjeta.",
     "cancel": "Cancelar",
     "delete": "Borrar"
+  },
+  "shadowing": {
+    "open": "🎙 Practicar shadowing",
+    "title": "🎙 Shadowing",
+    "hint": "1) Escucha el original. 2) Graba tu voz repitiéndolo, imitando el ritmo y la entonación. 3) Compara: suena el original y luego tú. Con audífonos funciona mejor.",
+    "original": "▶ Original",
+    "record": "● Grabar",
+    "stop": "■ Parar",
+    "mine": "▶ Mi voz",
+    "compare": "⇄ Comparar",
+    "recording": "Grabando… repite el momento.",
+    "denied": "Sin permiso para usar el micrófono. Toca aquí para abrir los ajustes."
   }
 }

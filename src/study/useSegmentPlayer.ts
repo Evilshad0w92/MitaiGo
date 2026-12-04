@@ -9,8 +9,21 @@ const POLL_MS = 200;
  * Controla el reproductor desde fuera (sin tocarlo por dentro): reproducir/pausar y
  * reproducir solo un tramo, pausando al llegar al final.
  */
-export function useSegmentPlayer({ initiallyPlaying, bound }: { initiallyPlaying: boolean; bound?: Clip }) {
+export function useSegmentPlayer({
+  initiallyPlaying,
+  bound,
+  onEnd,
+}: {
+  initiallyPlaying: boolean;
+  bound?: Clip;
+  /** Se llama cada vez que un tramo llega a su final. */
+  onEnd?: () => void;
+}) {
   const ref = useRef<PlayerHandle>(null);
+  const onEndRef = useRef(onEnd);
+  useEffect(() => {
+    onEndRef.current = onEnd;
+  });
   const [playing, setPlaying] = useState(initiallyPlaying);
   const [stopAtMs, setStopAtMs] = useState<number | null>(null);
 
@@ -25,6 +38,7 @@ export function useSegmentPlayer({ initiallyPlaying, bound }: { initiallyPlaying
         setPlaying(false);
         setStopAtMs(null);
         if (boundStart !== undefined) ref.current?.seekTo(boundStart / 1000, true);
+        onEndRef.current?.();
       }
     }, POLL_MS);
     return () => clearInterval(id);

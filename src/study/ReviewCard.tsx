@@ -1,14 +1,16 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { romaji } from '../lang/dict';
 import { Button } from '../ui/components';
 import { MIN_TOUCH, useTheme } from '../ui/theme';
 import { Player } from '../youtube/Player';
 import { formatClock } from './clip';
 import { formatInterval, GRADES, previewIntervals, type StudyGrade } from './fsrs';
 import { answerCard, deleteMoment, type ReviewItem } from './repo';
+import { ShadowingPanel } from './ShadowingPanel';
 import { useSegmentPlayer } from './useSegmentPlayer';
 
 const SPEEDS = [1, 0.75, 0.5] as const;
@@ -34,7 +36,20 @@ export function ReviewCard({ item, width, left, doneToday, onDone }: Props) {
     onState,
     playSegment,
     pause,
-  } = useSegmentPlayer({ initiallyPlaying: true, bound: clip });
+  } = useSegmentPlayer({ initiallyPlaying: true, bound: clip, onEnd: () => flushEnd() });
+  // Quien espera a que termine el tramo (el shadowing, para "Comparar").
+  const endWaiters = useRef<(() => void)[]>([]);
+  const flushEnd = () => {
+    const waiting = endWaiters.current;
+    endWaiters.current = [];
+    waiting.forEach((resolve) => resolve());
+  };
+  const playOriginal = () =>
+    new Promise<void>((resolve) => {
+      endWaiters.current.push(resolve);
+      playSegment(clip);
+    });
+  const [shadowing, setShadowing] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
   const [busy, setBusy] = useState(false);
@@ -114,8 +129,13 @@ export function ReviewCard({ item, width, left, doneToday, onDone }: Props) {
             <View style={[styles.answer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               {hasText ? (
                 <>
+                  {item.reading && item.reading !== item.term && (
+                    <Text style={[styles.reading, { color: theme.muted }]}>{item.reading}</Text>
+                  )}
                   {item.term && <Text style={[styles.term, { color: theme.text }]}>{item.term}</Text>}
-                  {item.reading && <Text style={[styles.reading, { color: theme.muted }]}>{item.reading}</Text>}
+                  {(item.reading || item.term) && (
+                    <Text style={[styles.romaji, { color: theme.muted }]}>{romaji(item.reading ?? item.term)}</Text>
+                  )}
                   {item.meaning && <Text style={[styles.meaning, { color: theme.text }]}>{item.meaning}</Text>}
                 </>
               ) : (
@@ -126,6 +146,11 @@ export function ReviewCard({ item, width, left, doneToday, onDone }: Props) {
                 {item.channelTitle ? ` · ${item.channelTitle}` : ''}
               </Text>
             </View>
+            {shadowing ? (
+              <ShadowingPanel clipMs={clip.endMs - clip.startMs} playOriginal={playOriginal} />
+            ) : (
+              <Button label={t('shadowing.open')} variant="secondary" onPress={() => setShadowing(true)} />
+            )}
             <Text style={[styles.hint, { color: theme.muted }]}>{t('review.gradeHint')}</Text>
             <View style={styles.grades}>
               {GRADES.map((g) => (
@@ -196,6 +221,7 @@ const styles = StyleSheet.create({
   term: { fontSize: 28, fontWeight: '700' },
   reading: { fontSize: 18 },
   meaning: { fontSize: 17 },
+  romaji: { fontSize: 14, fontStyle: 'italic' },
   source: { fontSize: 13, marginTop: 6 },
   grades: { flexDirection: 'row', gap: 8 },
   grade: {

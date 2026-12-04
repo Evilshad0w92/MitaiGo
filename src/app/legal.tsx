@@ -43,6 +43,16 @@ export default function Legal() {
         <Section title={t('legal.microphoneTitle')}>
           <Text style={body}>{t('legal.microphoneBody')}</Text>
         </Section>
+        <Section title={t('legal.dictTitle')}>
+          <Text style={body}>{t('legal.dictBody')}</Text>
+          <Text
+            style={link}
+            accessibilityRole="link"
+            onPress={() => Linking.openURL('https://www.edrdg.org/edrdg/licence.html')}
+          >
+            {t('legal.dictLink')}
+          </Text>
+        </Section>
         <Section title={t('legal.deleteTitle')}>
           <Text style={body}>{t('legal.deleteBody')}</Text>
         </Section>

@@ -52,7 +52,10 @@
     "microphoneBody": "Only used if you practice shadowing, to record your voice. Recordings stay on the device.",
     "deleteTitle": "Delete your data",
     "deleteBody": "You can delete everything at any time from Profile › Delete all my data. Deletion is immediate.",
-    "accept": "I accept and continue"
+    "accept": "I accept and continue",
+    "dictTitle": "Dictionary",
+    "dictBody": "This application uses the JMdict dictionary files. These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence (CC BY-SA 4.0).",
+    "dictLink": "EDRDG — JMdict"
   },
   "feed": {
     "loading": "Finding Japanese videos…",
@@ -90,7 +93,8 @@
     "term": "Word or phrase you heard",
     "reading": "Reading in kana",
     "meaning": "Meaning",
-    "optionalHint": "Everything is optional: you can save just the audio."
+    "optionalHint": "Everything is optional: you can save just the audio.",
+    "termDict": "Word or phrase you heard (kanji, kana or romaji)"
   },
   "review": {
     "counter": "{{left}} left · Reviewed today: {{done}}",
@@ -114,5 +118,17 @@
     "deleteBody": "The moment and its card will be deleted.",
     "cancel": "Cancel",
     "delete": "Delete"
+  },
+  "shadowing": {
+    "open": "🎙 Practice shadowing",
+    "title": "🎙 Shadowing",
+    "hint": "1) Listen to the original. 2) Record yourself repeating it, copying the rhythm and intonation. 3) Compare: the original plays, then you. Works best with headphones.",
+    "original": "▶ Original",
+    "record": "● Record",
+    "stop": "■ Stop",
+    "mine": "▶ My voice",
+    "compare": "⇄ Compare",
+    "recording": "Recording… repeat the moment.",
+    "denied": "No microphone permission. Tap here to open settings."
   }
 }

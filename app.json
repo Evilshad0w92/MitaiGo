@@ -41,6 +41,14 @@
             "backgroundColor": "#0B0B0F"
           }
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "MitaiGo usa el micrófono solo para grabar tu voz cuando practicas shadowing. La grabación se queda en tu dispositivo.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
       ]
     ],
     "scheme": "mitaigo",
