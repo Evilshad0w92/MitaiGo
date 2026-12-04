@@ -2,6 +2,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useSettings } from '../settings/SettingsProvider';
+import type { MomentDraft } from '../study/SaveMomentSheet';
+import { saveMoment } from '../study/repo';
 import { rankFeed } from './ranker';
 import { refreshFeed, type RefreshResult } from './refresh';
 import { blockChannel, dismissVideo, loadAffinities, loadCandidates, markUnplayable, recordView, type FeedVideo } from './repo';
@@ -88,6 +90,9 @@ export function useFeed() {
     block: async (v: FeedVideo) => {
       setState((s) => ({ ...s, items: s.items.filter((x) => x.channelId !== v.channelId) }));
       await blockChannel(db, v.channelId);
+    },
+    saveMoment: async (v: FeedVideo, d: MomentDraft) => {
+      await saveMoment(db, { video: v, ...d }, Date.now());
     },
     unplayable: async (v: FeedVideo) => {
       remove(v.id);

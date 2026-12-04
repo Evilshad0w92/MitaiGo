@@ -29,10 +29,11 @@ export function Button({
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'danger';
 }) {
   const t = useTheme();
-  const bg = variant === 'danger' ? t.danger : t.primary;
+  const bg = variant === 'danger' ? t.danger : variant === 'secondary' ? t.surface : t.primary;
+  const fg = variant === 'secondary' ? t.text : t.onPrimary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -41,7 +42,7 @@ export function Button({
       onPress={onPress}
       style={[styles.button, { backgroundColor: bg, opacity: disabled ? 0.4 : 1 }]}
     >
-      <Text style={[styles.buttonText, { color: t.onPrimary }]}>{label}</Text>
+      <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
     </Pressable>
   );
 }

@@ -6,7 +6,6 @@
     "profile": "Perfil"
   },
   "placeholder": {
-    "review": "Aquí repasarás los momentos que guardes.",
     "progress": "Aquí verás tus horas de japonés y tus palabras."
   },
   "onboarding": {
@@ -75,5 +74,45 @@
       "offline": "No hay conexión a internet.",
       "http": "YouTube no respondió. Intenta de nuevo en un rato."
     }
+  },
+  "moment": {
+    "title": "⭐ Guardar momento",
+    "save": "Guardar momento",
+    "saved": "⭐ Guardado. Lo verás en Repaso.",
+    "starHint": "Toca ⭐ para guardar lo que acabas de oír",
+    "cancel": "Cancelar",
+    "listen": "Escuchar el momento",
+    "startEarlier": "Empezar un segundo antes",
+    "startLater": "Empezar un segundo después",
+    "endEarlier": "Terminar un segundo antes",
+    "endLater": "Terminar un segundo después",
+    "adjustHint": "Ajusta el inicio (izquierda) y el final (derecha). Toca el centro para escucharlo.",
+    "term": "Palabra o frase que oíste",
+    "reading": "Lectura en kana",
+    "meaning": "Significado",
+    "optionalHint": "Todo es opcional: también puedes guardar solo el audio."
+  },
+  "review": {
+    "counter": "Quedan {{left}} · Repasadas hoy: {{done}}",
+    "prompt": "¿Qué dicen en este momento?",
+    "tapHint": "Se reproduce solo. Toca 🔁 para oírlo otra vez e intenta recordarlo antes de ver la respuesta.",
+    "show": "Mostrar respuesta",
+    "replay": "Repetir el momento",
+    "noText": "Guardaste solo el audio.",
+    "gradeHint": "¿Qué tan bien lo recordaste?",
+    "grade": {
+      "again": "Otra vez",
+      "hard": "Difícil",
+      "good": "Bien",
+      "easy": "Fácil"
+    },
+    "noCards": "Aún no tienes momentos. En Para ti, toca ⭐ cuando oigas algo que quieras aprender.",
+    "allDone": "¡Listo por ahora! El próximo repaso es en {{when}}.",
+    "capped": "Llegaste a tu tope de {{count}} tarjetas por hoy. Sigue mañana.",
+    "unavailable": "Este video ya no está disponible en YouTube.",
+    "deleteTitle": "Borrar este momento",
+    "deleteBody": "Se borrarán el momento y su tarjeta.",
+    "cancel": "Cancelar",
+    "delete": "Borrar"
   }
 }

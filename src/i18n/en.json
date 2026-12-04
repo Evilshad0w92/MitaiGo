@@ -6,7 +6,6 @@
     "profile": "Profile"
   },
   "placeholder": {
-    "review": "You'll review the moments you save here.",
     "progress": "Your Japanese hours and words will appear here."
   },
   "onboarding": {
@@ -75,5 +74,45 @@
       "offline": "No internet connection.",
       "http": "YouTube didn't respond. Try again in a while."
     }
+  },
+  "moment": {
+    "title": "⭐ Save moment",
+    "save": "Save moment",
+    "saved": "⭐ Saved. You'll see it in Review.",
+    "starHint": "Tap ⭐ to save what you just heard",
+    "cancel": "Cancel",
+    "listen": "Listen to the moment",
+    "startEarlier": "Start one second earlier",
+    "startLater": "Start one second later",
+    "endEarlier": "End one second earlier",
+    "endLater": "End one second later",
+    "adjustHint": "Adjust the start (left) and end (right). Tap the middle to listen.",
+    "term": "Word or phrase you heard",
+    "reading": "Reading in kana",
+    "meaning": "Meaning",
+    "optionalHint": "Everything is optional: you can save just the audio."
+  },
+  "review": {
+    "counter": "{{left}} left · Reviewed today: {{done}}",
+    "prompt": "What are they saying here?",
+    "tapHint": "It plays on its own. Tap 🔁 to hear it again and try to recall it before showing the answer.",
+    "show": "Show answer",
+    "replay": "Replay the moment",
+    "noText": "You saved just the audio.",
+    "gradeHint": "How well did you remember it?",
+    "grade": {
+      "again": "Again",
+      "hard": "Hard",
+      "good": "Good",
+      "easy": "Easy"
+    },
+    "noCards": "No moments yet. In For you, tap ⭐ when you hear something you want to learn.",
+    "allDone": "All done for now! Next review in {{when}}.",
+    "capped": "You reached your limit of {{count}} cards for today. Continue tomorrow.",
+    "unavailable": "This video is no longer available on YouTube.",
+    "deleteTitle": "Delete this moment",
+    "deleteBody": "The moment and its card will be deleted.",
+    "cancel": "Cancel",
+    "delete": "Delete"
   }
 }

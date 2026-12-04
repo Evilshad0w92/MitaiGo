@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -29,6 +30,14 @@ export default function ForYou() {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [activeId, setActiveId] = useState<string | null>(null);
   const list = useRef<FlatList<FeedVideo>>(null);
+  // Al cambiar de pestaña el video se detiene (el reproductor se desmonta).
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -42,10 +51,7 @@ export default function ForYou() {
   });
 
   const captions = settings.defaultMode !== 'ear';
-  const toggleCaptions = useCallback(
-    () => update({ defaultMode: captions ? 'ear' : 'read' }),
-    [captions, update],
-  );
+  const toggleCaptions = useCallback(() => update({ defaultMode: captions ? 'ear' : 'read' }), [captions, update]);
 
   const unplayable = (v: FeedVideo) => {
     // Salta solo al siguiente si el video no se puede reproducir aquí.
@@ -80,7 +86,7 @@ export default function ForYou() {
         renderItem={({ item }) => (
           <FeedItem
             video={item}
-            active={item.id === (activeId ?? feed.items[0]?.id)}
+            active={focused && item.id === (activeId ?? feed.items[0]?.id)}
             width={size.width}
             height={size.height}
             captions={captions}
@@ -89,6 +95,7 @@ export default function ForYou() {
             onDismiss={feed.dismiss}
             onBlock={feed.block}
             onUnplayable={unplayable}
+            onSaveMoment={feed.saveMoment}
           />
         )}
         getItemLayout={(_, index) => ({ length: size.height, offset: size.height * index, index })}

@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { clipAround, type Clip } from '../study/clip';
+import { SaveMomentSheet, type MomentDraft } from '../study/SaveMomentSheet';
+import { useSegmentPlayer } from '../study/useSegmentPlayer';
 import { MIN_TOUCH, useTheme } from '../ui/theme';
-import { Player, type PlayerHandle } from '../youtube/Player';
+import { Player } from '../youtube/Player';
 import type { FeedVideo } from './repo';
 
 const SPEEDS = [1, 0.75, 0.5] as const;
@@ -19,6 +22,7 @@ interface Props {
   onDismiss: (v: FeedVideo) => void;
   onBlock: (v: FeedVideo) => void;
   onUnplayable: (v: FeedVideo) => void;
+  onSaveMoment: (v: FeedVideo, d: MomentDraft) => Promise<void>;
 }
 
 export function formatDuration(s: number | null): string {
@@ -33,10 +37,22 @@ export function FeedItem(p: Props) {
   const { video, active, width, height } = p;
   const { t } = useTranslation();
   const theme = useTheme();
-  const player = useRef<PlayerHandle>(null);
+  const {
+    ref: player,
+    playing: segPlaying,
+    setPlaying: setSegPlaying,
+    onState: segOnState,
+    playSegment,
+    pause,
+    resumeAt,
+  } = useSegmentPlayer({ initiallyPlaying: true });
   const [speed, setSpeed] = useState<number>(1);
   const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
   const [startAt, setStartAt] = useState(0);
+  // Momento en edición: tramo inicial y segundo donde retomar al cerrar la hoja.
+  const [draft, setDraft] = useState<{ clip: Clip; resumeS: number } | null>(null);
+  const [savedFlash, setSavedFlash] = useState(false);
 
   // Cronómetro de lo que realmente se reproduce (solo mientras está en "playing").
   const watched = useRef(0);
@@ -48,6 +64,7 @@ export function FeedItem(p: Props) {
 
   useEffect(() => {
     if (!active) return;
+    setSegPlaying(true);
     watched.current = 0;
     playingSince.current = null;
     return () => {
@@ -55,12 +72,20 @@ export function FeedItem(p: Props) {
       playingSince.current = null;
       reportRef.current.onViewEnd(reportRef.current.video, watched.current);
     };
-  }, [active]);
+  }, [active, setSegPlaying]);
+
+  useEffect(() => {
+    if (!savedFlash) return;
+    const id = setTimeout(() => setSavedFlash(false), 2000);
+    return () => clearTimeout(id);
+  }, [savedFlash]);
 
   const onState = (s: string) => {
+    segOnState(s);
     if (s === 'playing') {
       playingSince.current ??= Date.now();
       setPlaying(true);
+      setStarted(true);
     } else if (s === 'paused' || s === 'ended' || s === 'buffering') {
       if (playingSince.current !== null) {
         watched.current += (Date.now() - playingSince.current) / 1000;
@@ -86,6 +111,23 @@ export function FeedItem(p: Props) {
     p.onToggleCaptions();
   };
 
+  const startMoment = async () => {
+    const now = (await player.current?.getCurrentTime().catch(() => 0)) ?? 0;
+    pause();
+    setDraft({ clip: clipAround(now, video.durationS), resumeS: now });
+  };
+
+  const closeMoment = () => {
+    if (draft) resumeAt(draft.resumeS);
+    setDraft(null);
+  };
+
+  const saveMoment = async (d: MomentDraft) => {
+    await p.onSaveMoment(video, d);
+    setSavedFlash(true);
+    closeMoment();
+  };
+
   const more = () =>
     Alert.alert(video.title, undefined, [
       { text: t('feed.notInterested'), onPress: () => p.onDismiss(video) },
@@ -107,12 +149,13 @@ export function FeedItem(p: Props) {
             videoId={video.id}
             width={pw}
             height={ph}
-            play={active}
+            play={active && segPlaying}
             captions={p.captions}
             start={startAt}
             playbackRate={speed}
             onChangeState={onState}
             onError={() => p.onUnplayable(video)}
+            onReady={() => resumeAt(startAt)}
           />
         ) : (
           video.thumbnailUrl && (
@@ -142,15 +185,37 @@ export function FeedItem(p: Props) {
             onPress={toggleCaptions}
             a11y={t('feed.modeHint')}
           />
+          <Ctl label="⭐" onPress={startMoment} disabled={!active || !started} a11y={t('moment.save')} />
           <Ctl label="⋯" onPress={more} a11y={t('feed.more')} />
         </View>
-        <Text style={[styles.hint, { color: theme.muted }]}>{t('feed.swipeHint')}</Text>
+        <Text style={[styles.hint, { color: savedFlash ? theme.primary : theme.muted }]}>
+          {savedFlash ? t('moment.saved') : started ? t('moment.starHint') : t('feed.swipeHint')}
+        </Text>
       </View>
+      {draft && (
+        <SaveMomentSheet
+          initialClip={draft.clip}
+          durationS={video.durationS}
+          onPreview={playSegment}
+          onCancel={closeMoment}
+          onSave={saveMoment}
+        />
+      )}
     </View>
   );
 }
 
-function Ctl({ label, onPress, disabled, a11y }: { label: string; onPress: () => void; disabled?: boolean; a11y: string }) {
+function Ctl({
+  label,
+  onPress,
+  disabled,
+  a11y,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  a11y: string;
+}) {
   const theme = useTheme();
   return (
     <Pressable

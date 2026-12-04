@@ -169,7 +169,7 @@ function today(now: number): string {
   return `${d.getFullYear()}-${mm}-${dd}`;
 }
 
-async function applySignal(db: SQLiteDatabase, v: Pick<FeedVideo, 'channelId' | 'categoryId'>, signal: number) {
+export async function applySignal(db: SQLiteDatabase, v: Pick<FeedVideo, 'channelId' | 'categoryId'>, signal: number) {
   const ch = await db.getFirstAsync<{ affinity: number }>('SELECT affinity FROM channels WHERE id = ?', v.channelId);
   await db.runAsync(
     'UPDATE channels SET affinity = ? WHERE id = ?',
