@@ -18,7 +18,9 @@ export default function Legal() {
 
   const accept = async () => {
     await update({ legalAcceptedAt: Date.now() });
+    // Si se abrió como primera pantalla no hay a dónde volver: ir a la bienvenida.
     if (router.canGoBack()) router.back();
+    else router.replace('/onboarding');
   };
   const body = [styles.body, { color: theme.text }];
   const link = [styles.link, { color: theme.primary }];

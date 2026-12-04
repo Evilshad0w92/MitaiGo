@@ -7,8 +7,6 @@ import { Player, type PlayerHandle } from '../youtube/Player';
 import type { FeedVideo } from './repo';
 
 const SPEEDS = [1, 0.75, 0.5] as const;
-/** Por debajo de esta duración se trata como Short (vertical). */
-const SHORT_MAX_S = 60;
 
 interface Props {
   video: FeedVideo;
@@ -72,14 +70,9 @@ export function FeedItem(p: Props) {
     }
   };
 
-  const isShort = (video.durationS ?? Infinity) <= SHORT_MAX_S;
-  const infoH = 190;
-  let pw = width;
-  let ph = Math.round((width * 9) / 16);
-  if (isShort) {
-    ph = Math.min(height - infoH, Math.round((width * 16) / 9));
-    pw = Math.round((ph * 9) / 16);
-  }
+  // La API no dice si un video es vertical, así que todos van en 16:9.
+  const pw = width;
+  const ph = Math.round((width * 9) / 16);
 
   const back5 = async () => {
     const now = await player.current?.getCurrentTime();

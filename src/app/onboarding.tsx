@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -22,8 +22,12 @@ export default function Onboarding() {
   const toggle = (i: Interest) =>
     setInterests((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]));
 
-  const finish = () =>
-    update({ interests, onboarded: true });
+  const finish = async () => {
+    await update({ interests, onboarded: true });
+    router.replace('/');
+  };
+
+  if (settings.onboarded) return <Redirect href="/" />;
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: theme.bg }]}>

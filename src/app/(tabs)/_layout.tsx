@@ -1,7 +1,8 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Text, type ColorValue } from 'react-native';
 
+import { useSettings } from '../../settings/SettingsProvider';
 import { useTheme } from '../../ui/theme';
 
 function icon(glyph: string) {
@@ -14,6 +15,8 @@ function icon(glyph: string) {
 export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { settings } = useSettings();
+  if (!settings.onboarded) return <Redirect href="/onboarding" />;
   return (
     <Tabs
       screenOptions={{

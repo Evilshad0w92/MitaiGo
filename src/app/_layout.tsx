@@ -21,12 +21,10 @@ function RootStack() {
         contentStyle: { backgroundColor: theme.bg },
       }}
     >
-      <Stack.Protected guard={!settings.onboarded}>
-        <Stack.Screen name="onboarding" />
-      </Stack.Protected>
-      <Stack.Protected guard={settings.onboarded}>
-        <Stack.Screen name="(tabs)" />
-      </Stack.Protected>
+      {/* La bienvenida y las pestañas se protegen con <Redirect> en cada pantalla, para que
+          la app siempre arranque en "/" y no caiga en otra ruta (como "legal"). */}
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="onboarding" />
       <Stack.Screen name="legal" options={{ headerShown: true, title: t('legal.title') }} />
     </Stack>
   );
