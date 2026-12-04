@@ -1,0 +1,58 @@
+{
+  "tabs": {
+    "forYou": "For you",
+    "review": "Review",
+    "progress": "Progress",
+    "profile": "Profile"
+  },
+  "placeholder": {
+    "forYou": "Your feed of Japanese videos will appear here.",
+    "review": "You'll review the moments you save here.",
+    "progress": "Your Japanese hours and words will appear here."
+  },
+  "onboarding": {
+    "title": "MitaiGo",
+    "subtitle": "Learn Japanese by watching videos you enjoy.",
+    "nativeLang": "Your language",
+    "interests": "What do you want to watch?",
+    "interestsHint": "Pick at least one. The feed learns from what you watch.",
+    "acceptPrefix": "I accept the",
+    "youtubeTerms": "YouTube Terms of Service",
+    "and": "and the",
+    "privacy": "privacy policy",
+    "start": "Start"
+  },
+  "interest": {
+    "gaming": "Gameplays",
+    "anime": "Anime",
+    "vlogs": "Vlogs & daily life",
+    "learners": "Easy Japanese"
+  },
+  "lang": {
+    "es": "Español",
+    "en": "English"
+  },
+  "profile": {
+    "language": "App language",
+    "interests": "Interests",
+    "legal": "Privacy & terms",
+    "deleteAll": "Delete all my data",
+    "deleteConfirmTitle": "Delete everything?",
+    "deleteConfirmBody": "Your moments, cards, history and settings on this device will be deleted. This can't be undone.",
+    "cancel": "Cancel",
+    "delete": "Delete"
+  },
+  "legal": {
+    "title": "Privacy & terms",
+    "youtubeTitle": "YouTube",
+    "youtubeBody": "MitaiGo uses YouTube API Services to show videos with YouTube's official player. By using MitaiGo you agree to be bound by the YouTube Terms of Service.",
+    "youtubeTermsLink": "YouTube Terms of Service",
+    "googlePrivacyLink": "Google Privacy Policy",
+    "dataTitle": "What data the app uses",
+    "dataBody": "MitaiGo has no accounts, servers, own ads or analytics. Everything is stored only on this device: your settings, the videos you watched and for how long, your saved moments and your cards. The app requests public video information from YouTube (title, channel, category, duration) and keeps it for at most 30 days. The YouTube player may use cookies according to Google's policy.",
+    "microphoneTitle": "Microphone",
+    "microphoneBody": "Only used if you practice shadowing, to record your voice. Recordings stay on the device.",
+    "deleteTitle": "Delete your data",
+    "deleteBody": "You can delete everything at any time from Profile › Delete all my data. Deletion is immediate."
+  }
+}

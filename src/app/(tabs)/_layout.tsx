@@ -1,0 +1,30 @@
+import { Tabs } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Text, type ColorValue } from 'react-native';
+
+import { useTheme } from '../../ui/theme';
+
+function icon(glyph: string) {
+  return ({ color }: { color: ColorValue }) => <Text style={{ fontSize: 20, color }}>{glyph}</Text>;
+}
+
+export default function TabsLayout() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  return (
+    <Tabs
+      screenOptions={{
+        tabBarActiveTintColor: theme.primary,
+        tabBarInactiveTintColor: theme.muted,
+        tabBarStyle: { backgroundColor: theme.bg, borderTopColor: theme.border },
+        headerStyle: { backgroundColor: theme.bg },
+        headerTintColor: theme.text,
+      }}
+    >
+      <Tabs.Screen name="index" options={{ title: t('tabs.forYou'), tabBarIcon: icon('▶') }} />
+      <Tabs.Screen name="review" options={{ title: t('tabs.review'), tabBarIcon: icon('↻') }} />
+      <Tabs.Screen name="progress" options={{ title: t('tabs.progress'), tabBarIcon: icon('◔') }} />
+      <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarIcon: icon('☰') }} />
+    </Tabs>
+  );
+}

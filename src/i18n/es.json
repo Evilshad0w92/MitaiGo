@@ -1,0 +1,58 @@
+{
+  "tabs": {
+    "forYou": "Para ti",
+    "review": "Repaso",
+    "progress": "Progreso",
+    "profile": "Perfil"
+  },
+  "placeholder": {
+    "forYou": "Aquí aparecerá tu feed de videos en japonés.",
+    "review": "Aquí repasarás los momentos que guardes.",
+    "progress": "Aquí verás tus horas de japonés y tus palabras."
+  },
+  "onboarding": {
+    "title": "MitaiGo",
+    "subtitle": "Aprende japonés viendo videos que te gustan.",
+    "nativeLang": "Tu idioma",
+    "interests": "¿Qué quieres ver?",
+    "interestsHint": "Elige al menos uno. El feed aprenderá de lo que veas.",
+    "acceptPrefix": "Acepto los",
+    "youtubeTerms": "Términos de servicio de YouTube",
+    "and": "y la",
+    "privacy": "política de privacidad",
+    "start": "Empezar"
+  },
+  "interest": {
+    "gaming": "Gameplays",
+    "anime": "Anime",
+    "vlogs": "Vlogs y vida diaria",
+    "learners": "Japonés fácil"
+  },
+  "lang": {
+    "es": "Español",
+    "en": "English"
+  },
+  "profile": {
+    "language": "Idioma de la app",
+    "interests": "Intereses",
+    "legal": "Privacidad y términos",
+    "deleteAll": "Borrar todos mis datos",
+    "deleteConfirmTitle": "¿Borrar todo?",
+    "deleteConfirmBody": "Se borrarán tus momentos, tarjetas, historial y ajustes de este dispositivo. No se puede deshacer.",
+    "cancel": "Cancelar",
+    "delete": "Borrar"
+  },
+  "legal": {
+    "title": "Privacidad y términos",
+    "youtubeTitle": "YouTube",
+    "youtubeBody": "MitaiGo usa los servicios de API de YouTube (YouTube API Services) para mostrar videos con el reproductor oficial de YouTube. Al usar MitaiGo aceptas quedar sujeto a los Términos de servicio de YouTube.",
+    "youtubeTermsLink": "Términos de servicio de YouTube",
+    "googlePrivacyLink": "Política de privacidad de Google",
+    "dataTitle": "Qué datos usa la app",
+    "dataBody": "MitaiGo no tiene cuentas, servidores, anuncios propios ni analíticas. Todo se guarda solo en este dispositivo: tus ajustes, los videos que viste y cuánto tiempo, tus momentos guardados y tus tarjetas. La app consulta a YouTube información pública de videos (título, canal, categoría, duración) y la guarda como máximo 30 días. El reproductor de YouTube puede usar cookies según la política de Google.",
+    "microphoneTitle": "Micrófono",
+    "microphoneBody": "Solo se usa si practicas shadowing, para grabar tu voz. La grabación se queda en el dispositivo.",
+    "deleteTitle": "Borrar tus datos",
+    "deleteBody": "Puedes borrar todo en cualquier momento desde Perfil › Borrar todos mis datos. El borrado es inmediato."
+  }
+}
