@@ -43,6 +43,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         for (const r of serializeSettings(next)) {
           await db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', r.key, r.value);
         }
+        if (next.legalAcceptedAt === null) await db.runAsync("DELETE FROM settings WHERE key = 'legal_accepted_at'");
       });
       if (patch.nativeLang) await setUiLanguage(patch.nativeLang);
       setSettings(next);

@@ -6,7 +6,6 @@
     "profile": "Profile"
   },
   "placeholder": {
-    "forYou": "Your feed of Japanese videos will appear here.",
     "review": "You'll review the moments you save here.",
     "progress": "Your Japanese hours and words will appear here."
   },
@@ -55,5 +54,26 @@
     "deleteTitle": "Delete your data",
     "deleteBody": "You can delete everything at any time from Profile › Delete all my data. Deletion is immediate.",
     "accept": "I accept and continue"
+  },
+  "feed": {
+    "loading": "Finding Japanese videos…",
+    "empty": "No videos right now. Pull down or tap Retry.",
+    "retry": "Retry",
+    "swipeHint": "Swipe up for the next one",
+    "notInterested": "Not interested",
+    "blockChannel": "Block channel “{{channel}}”",
+    "cancel": "Cancel",
+    "more": "More options",
+    "back5": "Rewind 5 seconds",
+    "speed": "Change speed",
+    "modeEar": "🎧 Listen",
+    "modeRead": "📖 Read",
+    "modeHint": "Switch between audio only and Japanese subtitles",
+    "error": {
+      "noKey": "This build of the app is missing the YouTube API key.",
+      "quota": "The daily YouTube quota ran out. Try again tomorrow.",
+      "offline": "No internet connection.",
+      "http": "YouTube didn't respond. Try again in a while."
+    }
   }
 }

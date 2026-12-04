@@ -6,7 +6,6 @@
     "profile": "Perfil"
   },
   "placeholder": {
-    "forYou": "Aquí aparecerá tu feed de videos en japonés.",
     "review": "Aquí repasarás los momentos que guardes.",
     "progress": "Aquí verás tus horas de japonés y tus palabras."
   },
@@ -55,5 +54,26 @@
     "deleteTitle": "Borrar tus datos",
     "deleteBody": "Puedes borrar todo en cualquier momento desde Perfil › Borrar todos mis datos. El borrado es inmediato.",
     "accept": "Acepto y continuar"
+  },
+  "feed": {
+    "loading": "Buscando videos en japonés…",
+    "empty": "No hay videos por ahora. Desliza hacia abajo o toca Reintentar.",
+    "retry": "Reintentar",
+    "swipeHint": "Desliza hacia arriba para el siguiente",
+    "notInterested": "No me interesa",
+    "blockChannel": "Bloquear canal «{{channel}}»",
+    "cancel": "Cancelar",
+    "more": "Más opciones",
+    "back5": "Retroceder 5 segundos",
+    "speed": "Cambiar velocidad",
+    "modeEar": "🎧 Oído",
+    "modeRead": "📖 Lectura",
+    "modeHint": "Cambiar entre solo audio y subtítulos en japonés",
+    "error": {
+      "noKey": "Falta la clave de la API de YouTube en esta versión de la app.",
+      "quota": "Se agotó la cuota diaria de YouTube. Vuelve a intentar mañana.",
+      "offline": "No hay conexión a internet.",
+      "http": "YouTube no respondió. Intenta de nuevo en un rato."
+    }
   }
 }

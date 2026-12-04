@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,18 +15,15 @@ export default function Onboarding() {
   const { t } = useTranslation();
   const theme = useTheme();
   const [interests, setInterests] = useState<Interest[]>(settings.interests);
-  const [accepted, setAccepted] = useState(settings.legalAcceptedAt !== null);
-
-  // Si acepta desde la pantalla de términos, marcar la casilla al volver.
-  useEffect(() => {
-    if (settings.legalAcceptedAt !== null) setAccepted(true);
-  }, [settings.legalAcceptedAt]);
+  // La aceptación se guarda en ajustes, así la pantalla de términos también puede marcarla.
+  const accepted = settings.legalAcceptedAt !== null;
+  const toggleAccepted = () => update({ legalAcceptedAt: accepted ? null : Date.now() });
 
   const toggle = (i: Interest) =>
     setInterests((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]));
 
   const finish = () =>
-    update({ interests, legalAcceptedAt: Date.now(), onboarded: true });
+    update({ interests, onboarded: true });
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: theme.bg }]}>
@@ -62,7 +59,7 @@ export default function Onboarding() {
             accessibilityRole="checkbox"
             accessibilityState={{ checked: accepted }}
             accessibilityLabel={`${t('onboarding.acceptPrefix')} ${t('onboarding.youtubeTerms')} ${t('onboarding.and')} ${t('onboarding.privacy')}`}
-            onPress={() => setAccepted((v) => !v)}
+            onPress={() => toggleAccepted()}
             hitSlop={8}
             style={[
               styles.checkbox,
@@ -71,7 +68,7 @@ export default function Onboarding() {
           >
             {accepted && <Text style={[styles.check, { color: theme.onPrimary }]}>✓</Text>}
           </Pressable>
-          <Text style={[styles.acceptText, { color: theme.text }]} onPress={() => setAccepted((v) => !v)}>
+          <Text style={[styles.acceptText, { color: theme.text }]} onPress={() => toggleAccepted()}>
             {t('onboarding.acceptPrefix')}{' '}
             <Text style={styles.link} onPress={() => Linking.openURL(LINKS.youtubeTerms)}>
               <Text style={{ color: theme.primary }}>{t('onboarding.youtubeTerms')}</Text>
