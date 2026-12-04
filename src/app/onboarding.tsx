@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LINKS } from '../i18n';
@@ -26,6 +26,7 @@ export default function Onboarding() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: theme.bg }]}>
       <ScrollView contentContainerStyle={styles.content}>
+        <Image source={require('../../assets/logo.png')} style={styles.logo} accessibilityIgnoresInvertColors />
         <Text style={[styles.title, { color: theme.text }]}>{t('onboarding.title')}</Text>
         <Text style={[styles.subtitle, { color: theme.muted }]}>{t('onboarding.subtitle')}</Text>
 
@@ -51,16 +52,28 @@ export default function Onboarding() {
           <Text style={{ color: theme.muted }}>{t('onboarding.interestsHint')}</Text>
         </Section>
 
-        <View style={styles.acceptRow}>
-          <Switch value={accepted} onValueChange={setAccepted} accessibilityLabel={t('onboarding.privacy')} />
-          <Text style={[styles.acceptText, { color: theme.text }]}>
+        <View style={[styles.acceptBox, { borderColor: accepted ? theme.primary : theme.border, backgroundColor: theme.surface }]}>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: accepted }}
+            accessibilityLabel={`${t('onboarding.acceptPrefix')} ${t('onboarding.youtubeTerms')} ${t('onboarding.and')} ${t('onboarding.privacy')}`}
+            onPress={() => setAccepted((v) => !v)}
+            hitSlop={8}
+            style={[
+              styles.checkbox,
+              { borderColor: accepted ? theme.primary : theme.muted, backgroundColor: accepted ? theme.primary : 'transparent' },
+            ]}
+          >
+            {accepted && <Text style={[styles.check, { color: theme.onPrimary }]}>✓</Text>}
+          </Pressable>
+          <Text style={[styles.acceptText, { color: theme.text }]} onPress={() => setAccepted((v) => !v)}>
             {t('onboarding.acceptPrefix')}{' '}
-            <Text style={{ color: theme.primary }} onPress={() => Linking.openURL(LINKS.youtubeTerms)}>
-              {t('onboarding.youtubeTerms')}
+            <Text style={styles.link} onPress={() => Linking.openURL(LINKS.youtubeTerms)}>
+              <Text style={{ color: theme.primary }}>{t('onboarding.youtubeTerms')}</Text>
             </Text>{' '}
             {t('onboarding.and')}{' '}
-            <Text style={{ color: theme.primary }} onPress={() => router.push('/legal')}>
-              {t('onboarding.privacy')}
+            <Text style={styles.link} onPress={() => router.push('/legal')}>
+              <Text style={{ color: theme.primary }}>{t('onboarding.privacy')}</Text>
             </Text>
           </Text>
         </View>
@@ -83,7 +96,26 @@ const styles = StyleSheet.create({
   title: { fontSize: 40, fontWeight: '800' },
   subtitle: { fontSize: 18, marginTop: 6, marginBottom: 32 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  acceptRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: MIN_TOUCH },
-  acceptText: { flex: 1, fontSize: 15, lineHeight: 22 },
+  logo: { width: 96, height: 96, marginBottom: 16 },
+  acceptBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: MIN_TOUCH,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 2,
+  },
+  checkbox: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  check: { fontSize: 20, fontWeight: '900', lineHeight: 24 },
+  acceptText: { flex: 1, fontSize: 16, lineHeight: 24 },
+  link: { textDecorationLine: 'underline' },
   footer: { padding: 24 },
 });

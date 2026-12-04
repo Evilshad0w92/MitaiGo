@@ -5,7 +5,10 @@ import { Text, type ColorValue } from 'react-native';
 import { useTheme } from '../../ui/theme';
 
 function icon(glyph: string) {
-  return ({ color }: { color: ColorValue }) => <Text style={{ fontSize: 20, color }}>{glyph}</Text>;
+  function TabIcon({ color }: { color: ColorValue }) {
+    return <Text style={{ fontSize: 20, color }}>{glyph}</Text>;
+  }
+  return TabIcon;
 }
 
 export default function TabsLayout() {
