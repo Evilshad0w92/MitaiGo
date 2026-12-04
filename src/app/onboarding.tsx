@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,7 +15,12 @@ export default function Onboarding() {
   const { t } = useTranslation();
   const theme = useTheme();
   const [interests, setInterests] = useState<Interest[]>(settings.interests);
-  const [accepted, setAccepted] = useState(false);
+  const [accepted, setAccepted] = useState(settings.legalAcceptedAt !== null);
+
+  // Si acepta desde la pantalla de términos, marcar la casilla al volver.
+  useEffect(() => {
+    if (settings.legalAcceptedAt !== null) setAccepted(true);
+  }, [settings.legalAcceptedAt]);
 
   const toggle = (i: Interest) =>
     setInterests((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]));

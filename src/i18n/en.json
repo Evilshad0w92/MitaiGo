@@ -53,6 +53,7 @@
     "microphoneTitle": "Microphone",
     "microphoneBody": "Only used if you practice shadowing, to record your voice. Recordings stay on the device.",
     "deleteTitle": "Delete your data",
-    "deleteBody": "You can delete everything at any time from Profile › Delete all my data. Deletion is immediate."
+    "deleteBody": "You can delete everything at any time from Profile › Delete all my data. Deletion is immediate.",
+    "accept": "I accept and continue"
   }
 }

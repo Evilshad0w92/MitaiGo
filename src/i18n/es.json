@@ -53,6 +53,7 @@
     "microphoneTitle": "Micrófono",
     "microphoneBody": "Solo se usa si practicas shadowing, para grabar tu voz. La grabación se queda en el dispositivo.",
     "deleteTitle": "Borrar tus datos",
-    "deleteBody": "Puedes borrar todo en cualquier momento desde Perfil › Borrar todos mis datos. El borrado es inmediato."
+    "deleteBody": "Puedes borrar todo en cualquier momento desde Perfil › Borrar todos mis datos. El borrado es inmediato.",
+    "accept": "Acepto y continuar"
   }
 }
