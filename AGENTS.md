@@ -1,3 +1,6 @@
+> **Memoria del proyecto:** antes de cualquier tarea, lee `PROJECT_MEMORY.md`.
+> Al terminar una tarea que cambie funcionalidad, decisiones o pendientes, actualiza solo las secciones afectadas en el mismo commit.
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data
