@@ -23,7 +23,7 @@ export interface CommonsVideo {
   thumbUrl: string | null;
   /** Video para reproducir (480p si existe). */
   playUrl: string;
-  /** Versión más ligera, para extraer el audio. */
+  /** Versión de la que se extrae el audio para transcribir. */
   audioUrl: string;
   license: string;
   licenseUrl: string | null;
@@ -78,7 +78,8 @@ export function toCommonsVideo(p: RawPage): CommonsVideo | null {
     durationS: Math.round(v.duration ?? 0),
     thumbUrl: v.thumburl ?? null,
     playUrl: pick(ds, '480p.vp9.webm') ?? pick(ds, '360p.webm') ?? pick(ds, '480p.webm') ?? v.url,
-    audioUrl: pick(ds, '240p.vp9.webm') ?? pick(ds, '240p.webm') ?? pick(ds, '480p.vp9.webm') ?? v.url,
+    // El audio de la versión 240p viene muy comprimido (~6 kbps); la de 480p se entiende mejor.
+    audioUrl: pick(ds, '480p.vp9.webm') ?? pick(ds, '360p.webm') ?? pick(ds, '240p.vp9.webm') ?? v.url,
     license,
     licenseUrl: meta.LicenseUrl?.value ?? null,
     author: stripHtml(meta.Artist?.value ?? meta.Attribution?.value ?? '') || '—',

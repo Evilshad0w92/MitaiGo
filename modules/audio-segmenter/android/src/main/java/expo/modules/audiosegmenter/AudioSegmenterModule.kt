@@ -221,8 +221,12 @@ private fun findSegments(pcm: ShortArray): List<Pair<Int, Int>> {
     }
     20 * log10(sqrt(sum / FRAME) + 1e-9)
   }
-  val floor = db.sortedArray()[(frames * 0.15).toInt().coerceIn(0, frames - 1)]
-  val threshold = max(floor + 12, -50.0)
+  // Umbral relativo al rango dinámico: el audio comprimido (música de fondo, voz constante)
+  // tiene poca diferencia entre ruido y voz, así que un margen fijo no detectaría nada.
+  val sorted = db.sortedArray()
+  val floor = sorted[(frames * 0.15).toInt().coerceIn(0, frames - 1)]
+  val loud = sorted[(frames * 0.90).toInt().coerceIn(0, frames - 1)]
+  val threshold = max(floor + max(4.0, (loud - floor) * 0.3), -60.0)
 
   val result = mutableListOf<Pair<Int, Int>>()
   var start = -1
@@ -247,6 +251,19 @@ private fun findSegments(pcm: ShortArray): List<Pair<Int, Int>> {
     }
   }
   if (start >= 0 && frames - start >= MIN_SEGMENT_FRAMES) result.add(start to frames)
+
+  // Si no se encontraron pausas claras, se corta en ventanas fijas (saltando las que son silencio).
+  if (result.isEmpty()) {
+    val window = 266 // ~8 s
+    var f = 0
+    while (f < frames) {
+      val end = min(frames, f + window)
+      var peak = -200.0
+      for (i in f until end) peak = max(peak, db[i])
+      if (end - f >= MIN_SEGMENT_FRAMES && peak > -55.0) result.add(f to end)
+      f = end
+    }
+  }
 
   return result.map { (s, e) ->
     val from = max(0, s - PAD_FRAMES) * FRAME

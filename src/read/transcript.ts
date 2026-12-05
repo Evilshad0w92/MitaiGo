@@ -73,11 +73,13 @@ export async function transcribeVideo(
   } finally {
     sub.remove();
   }
+  console.log('DBG segments', segments.length, JSON.stringify(segments.slice(0, 3)));
   const lines: TimedLine[] = [];
   for (let i = 0; i < segments.length; i++) {
     if (isCancelled()) throw new TranscribeVideoError('failed');
     const s = segments[i];
     const res = await transcribeFile(s.uri);
+    console.log('DBG seg', i, JSON.stringify(res));
     if ('error' in res) {
       if (res.error === 'audio-capture' || res.error === 'unavailable') throw new TranscribeVideoError('unsupported');
     } else if (res.text) {

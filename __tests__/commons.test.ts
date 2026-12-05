@@ -32,7 +32,7 @@ describe('videos de Wikimedia Commons', () => {
       durationS: 209,
       thumbUrl: 'https://thumb/x.jpg',
       playUrl: 'https://u/480.webm',
-      audioUrl: 'https://u/240.webm',
+      audioUrl: 'https://u/480.webm',
       license: 'CC BY-SA 4.0',
       licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
       author: 'Simpleshow Japan',

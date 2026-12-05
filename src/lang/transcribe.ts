@@ -263,6 +263,7 @@ export async function transcribeFile(uri: string): Promise<{ text: string } | { 
         } else partial = text;
       }),
       m.addListener('error', (e) => {
+        console.log('DBG file error', e.error, e.message);
         lastError = e.error;
       }),
       m.addListener('end', () => finish()),
