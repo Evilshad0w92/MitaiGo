@@ -25,6 +25,9 @@ export function useSpeakAttempt(target: string, lang: UiLanguage) {
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [error, setError] = useState<AttemptError | null>(null);
   const cleanup = useRef<(() => void) | null>(null);
+  // Mientras mantienes pulsado se sigue escuchando aunque hagas pausas (el reconocedor en línea
+  // termina solo tras un silencio corto; se reinicia hasta que sueltas el botón).
+  const holding = useRef(false);
 
   useEffect(() => () => cleanup.current?.(), []);
 
@@ -40,6 +43,7 @@ export function useSpeakAttempt(target: string, lang: UiLanguage) {
       return;
     }
     cleanup.current?.();
+    holding.current = true;
     setError(null);
     setListening(true);
     const finals: string[] = [];
@@ -56,7 +60,13 @@ export function useSpeakAttempt(target: string, lang: UiLanguage) {
           partial = '';
         } else partial = text;
       }),
-      m.addListener('end', () => void finish()),
+      m.addListener('end', () => {
+        if (holding.current && !done) {
+          if (partial) finals.push(partial);
+          partial = '';
+          listen();
+        } else void finish();
+      }),
     ];
     let done = false;
     const finish = async () => {
@@ -90,22 +100,35 @@ export function useSpeakAttempt(target: string, lang: UiLanguage) {
       }
     };
     const plan = await recognitionPlan();
-    try {
-      // La grabación de tu voz llega por la misma vía que el modelo sin conexión; con el
-      // servicio en línea no se guarda audio (no habrá "comparar"), pero sí la puntuación.
-      m.start(
-        startOptions(plan, {
-          recordingOptions: plan.onDevice ? { persist: true } : undefined,
-          iosCategory: { category: 'playAndRecord', categoryOptions: ['defaultToSpeaker'], mode: 'default' },
-        }),
-      );
-    } catch {
-      void finish();
+    let first = true;
+    function listen() {
+      try {
+        // La grabación de tu voz llega por la misma vía que el modelo sin conexión; con el
+        // servicio en línea no se guarda audio (no habrá "comparar"), pero sí la puntuación.
+        m!.start(
+          startOptions(plan, {
+            recordingOptions: plan.onDevice && first ? { persist: true } : undefined,
+            androidIntentOptions: {
+              EXTRA_MASK_OFFENSIVE_WORDS: false,
+              EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 4000,
+              EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: 4000,
+            },
+            iosCategory: { category: 'playAndRecord', categoryOptions: ['defaultToSpeaker'], mode: 'default' },
+          }),
+        );
+        first = false;
+      } catch {
+        void finish();
+      }
     }
+    listen();
+    // Si soltaste antes de que empezara a escuchar, se detiene enseguida.
+    if (!holding.current) stop();
   };
 
   /** Al soltar el botón: deja de escuchar y procesa lo dicho. */
   const stop = () => {
+    holding.current = false;
     try {
       speech()?.stop();
     } catch {

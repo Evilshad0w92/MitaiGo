@@ -87,7 +87,8 @@
 13. Memoria física del proyecto — hecho (71c0c68).
 14. El texto en vivo se quedaba en "Escuchando…" — corregido el foco de audio (ab99143).
 15. "La transcripción debe reconocer el video en sí, no por micrófono" → no es legal con YouTube; el usuario pidió otras fuentes → pestaña Leer con Wikimedia Commons y conversión de audio en el teléfono — hecho y probado en el emulador (video de 0:42 → 11 frases); [sin verificar] en el teléfono real.
-16. Que transcriba solo, sin botón (se quedaba en 0%) → automático al abrir, por tramos de 30 s con `segmentRange` y avance guardado — hecho, probado en el emulador con el video de 3:29.
+16. Que transcriba solo, sin botón (se quedaba en 0%) → automático al abrir, por tramos de 30 s con `segmentRange` y avance guardado — hecho, probado en el emulador con el video de 3:29; en el teléfono funcionó tras descargar el video a la caché (`download` en el módulo) y no dar por buena una transcripción vacía.
+17. La práctica (mantener para hablar) evaluaba antes de terminar → se sigue escuchando mientras el botón esté pulsado — `src/lang/useSpeakAttempt.ts`.
 
 ## Problemas conocidos y soluciones
 - En Android, el HTML local del reproductor escucha las órdenes en `window`, pero el WebView las entrega en `document`, así que play, pausa y velocidad no funcionaban. Solución: un puente inyectado con `injectedJavaScriptBeforeContentLoaded` — `src/youtube/Player.tsx` (accd167).
