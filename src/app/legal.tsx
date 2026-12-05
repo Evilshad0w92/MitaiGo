@@ -43,6 +43,9 @@ export default function Legal() {
         <Section title={t('legal.microphoneTitle')}>
           <Text style={body}>{t('legal.microphoneBody')}</Text>
         </Section>
+        <Section title={t('legal.commonsTitle')}>
+          <Text style={body}>{t('legal.commonsBody')}</Text>
+        </Section>
         <Section title={t('legal.dictTitle')}>
           <Text style={body}>{t('legal.dictBody')}</Text>
           <Text

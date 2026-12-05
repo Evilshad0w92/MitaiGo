@@ -22,21 +22,25 @@ function bridgeScript(target: 'document' | 'window', events: readonly string[], 
   var handle = ${JSON.stringify(events)};
   // Subtítulos: en Oído se quitan (YouTube a veces los activa traducidos); en Lectura, solo japonés.
   var wantCaptions = ${captions ? 'true' : 'false'};
-  var applied = false;
-  var timer = setInterval(function () {
+  var appliedJa = false;
+  // YouTube puede volver a activar subtítulos (p. ej. traducidos) al cargar o cambiar de calidad:
+  // en Oído se quitan cada poco tiempo; en Lectura se elige la pista japonesa una vez.
+  setInterval(function () {
     try {
-      if (applied || typeof player === 'undefined' || !player || !player.getPlayerState) return;
-      if (player.getPlayerState() !== 1) return;
+      if (typeof player === 'undefined' || !player || !player.getPlayerState) return;
+      var st = player.getPlayerState();
+      if (st !== 1 && st !== 3) return;
       if (wantCaptions) {
-        player.loadModule('captions');
-        player.setOption('captions', 'track', { languageCode: 'ja' });
+        if (!appliedJa) {
+          player.loadModule('captions');
+          player.setOption('captions', 'track', { languageCode: 'ja' });
+          appliedJa = true;
+        }
       } else {
         player.unloadModule('captions');
       }
-      applied = true;
-      clearInterval(timer);
     } catch (err) {}
-  }, 300);
+  }, 1500);
   ${target}.addEventListener('message', function (e) {
     try {
       var d = JSON.parse(e.data);

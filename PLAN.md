@@ -19,6 +19,7 @@ Abres la app y aparece un **feed de videos en japonés elegido por un algoritmo*
 | **Canales semilla verificados** | RSS público `youtube.com/feeds/videos.xml?channel_id=…`, que trae los últimos 15 videos | 0 |
 | **Canales descubiertos** | Si un canal de las tendencias te gusta (lo ves completo o guardas momentos), pasa a seguirse por RSS | 0 |
 | **Metadatos y filtros** | `videos.list?id=…` (hasta 50 IDs por llamada), con las partes `snippet, contentDetails, status` | 1 unidad por cada 50 videos |
+| **Wikimedia Commons** (pestaña Leer) | API de Commons: videos en japonés con licencia libre (CC BY/BY-SA/CC0/PD; se excluyen los que están en revisión de licencia) y sus subtítulos `TimedText`. Si no hay subtítulos, el audio se convierte en el teléfono (módulo local `modules/audio-segmenter`) y se transcribe por frases. Aprobado por el usuario el 2026-12-04. | 0 |
 | **Reconocimiento de voz** (transcripción del momento, texto en vivo, práctica) | Reconocimiento del teléfono (`expo-speech-recognition`). Usa el modelo japonés sin conexión si está instalado; si no, el servicio en línea de Google. Aprobado por el usuario el 2026-12-04. | 0 (no usa la cuota de YouTube) |
 
 La cuota es de 10.000 unidades al día. Un refresco del feed cuesta unas 10 unidades, así que para uso personal sobra.
@@ -149,6 +150,8 @@ assets/dict/jmdict-ja.db · tools/build-dict.ts · __tests__/ (ranker, filters, 
 
 | Paquete | Versión | Licencia |
 |---|---|---|
+| Módulo local `modules/audio-segmenter` (Kotlin, MediaExtractor/MediaCodec del sistema; sin ffmpeg) | — | propio |
+| expo-sqlite/kv-store (caché de transcripciones; incluido en expo-sqlite) | 58.x | MIT |
 | expo / expo-router / expo-dev-client / expo-sqlite / expo-audio / expo-asset (requerida por expo-audio, aprobada el 2026-12-04) / expo-file-system / expo-sharing / expo-localization | 58.x | MIT |
 | react-native-youtube-iframe + react-native-webview | 2.4.1 / 14.0.1 | MIT |
 | expo-speech-recognition | 58.1.2 | MIT |

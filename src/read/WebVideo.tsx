@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, type ComponentType, type Ref } from 'react';
+import { View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 
 // Los tipos de clase de react-native-webview no encajan con @types/react 19: se tipa como componente.
@@ -94,16 +95,18 @@ export const WebVideo = forwardRef<WebVideoHandle, Props>(function WebVideo(
   };
 
   return (
-    <WV
-      ref={web}
-      source={source}
-      style={{ width, height, backgroundColor: '#000' }}
-      originWhitelist={['*']}
-      allowsInlineMediaPlayback
-      mediaPlaybackRequiresUserAction={false}
-      allowsFullscreenVideo
-      onMessage={onMessage}
-      scrollEnabled={false}
-    />
+    <View style={{ width, height, backgroundColor: '#000', overflow: 'hidden' }}>
+      <WV
+        ref={web}
+        source={source}
+        style={{ width, height, backgroundColor: '#000' }}
+        originWhitelist={['*']}
+        allowsInlineMediaPlayback
+        mediaPlaybackRequiresUserAction={false}
+        allowsFullscreenVideo
+        onMessage={onMessage}
+        scrollEnabled={false}
+      />
+    </View>
   );
 });

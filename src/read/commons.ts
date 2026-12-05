@@ -6,7 +6,7 @@
 
 const API = 'https://commons.wikimedia.org/w/api.php';
 /** Wikimedia pide identificar al cliente; se usa un nombre genérico, sin datos personales. */
-const HEADERS = { 'Api-User-Agent': 'MitaiGo/1.0' };
+export const HEADERS = { 'User-Agent': 'MitaiGo/1.0 (language-learning app)', 'Api-User-Agent': 'MitaiGo/1.0' };
 const SEARCH = 'filetype:video deepcat:"Videos in Japanese"';
 const PAGE = 30;
 
@@ -86,15 +86,22 @@ export function toCommonsVideo(p: RawPage): CommonsVideo | null {
   };
 }
 
+/** URLSearchParams de React Native no admite todo; se codifica a mano. */
+function encode(params: Record<string, string>): string {
+  return Object.entries(params)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join('&');
+}
+
 async function api(params: Record<string, string>, post = false): Promise<unknown> {
-  const body = new URLSearchParams({ format: 'json', formatversion: '1', ...params });
+  const body = encode({ format: 'json', formatversion: '1', ...params });
   const res = post
     ? await fetch(API, {
         method: 'POST',
         headers: { ...HEADERS, 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
+        body,
       })
-    : await fetch(`${API}?${body.toString()}`, { headers: HEADERS });
+    : await fetch(`${API}?${body}`, { headers: HEADERS });
   if (!res.ok) throw new Error(`commons ${res.status}`);
   return res.json();
 }
@@ -116,7 +123,7 @@ export async function fetchCommonsVideos(offset = 0): Promise<CommonsPage> {
     gsrlimit: String(PAGE),
     gsroffset: String(offset),
     prop: 'videoinfo',
-    viprop: 'url|mime|extmetadata|derivatives',
+    viprop: 'url|mime|size|extmetadata|derivatives',
     viurlwidth: '480',
     viextmetadatafilter: 'LicenseShortName|LicenseUrl|Artist|Attribution|ObjectName|Categories',
   })) as { query?: { pages?: Record<string, RawPage> }; continue?: { gsroffset?: number } };

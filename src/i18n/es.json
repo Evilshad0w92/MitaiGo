@@ -56,7 +56,9 @@
     "accept": "Acepto y continuar",
     "dictTitle": "Diccionario",
     "dictBody": "Este programa usa los archivos del diccionario JMdict. Son propiedad del Electronic Dictionary Research and Development Group y se usan conforme a su licencia (CC BY-SA 4.0).",
-    "dictLink": "EDRDG — JMdict"
+    "dictLink": "EDRDG — JMdict",
+    "commonsTitle": "Videos de Wikimedia Commons",
+    "commonsBody": "La pestaña Leer muestra videos con licencia libre de Wikimedia Commons, con su autor y licencia. Para mostrar su texto, MitaiGo usa sus subtítulos o convierte su audio en el teléfono y lo reconoce por frases; si no tienes el modelo japonés sin conexión, esas frases se envían al servicio de reconocimiento de voz de Google. Las transcripciones se guardan solo en este dispositivo."
   },
   "feed": {
     "loading": "Buscando videos en japonés…",

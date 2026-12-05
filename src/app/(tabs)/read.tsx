@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatDuration } from '../../feed/FeedItem';
-import { fetchCommonsVideos, type CommonsVideo } from '../../read/commons';
+import { fetchCommonsVideos, HEADERS, type CommonsVideo } from '../../read/commons';
 import { remember } from '../../read/selected';
 import { canTranscribeVideos } from '../../read/transcript';
 import { Button } from '../../ui/components';
@@ -29,11 +29,16 @@ export default function Read() {
     try {
       const page = await fetchCommonsVideos(offset);
       remember(page.items, page.withSubtitles);
-      setItems((prev) => (offset === 0 ? page.items : [...prev, ...page.items]));
+      setItems((prev) => {
+        const base = offset === 0 ? [] : prev;
+        const seen = new Set(base.map((v) => v.name));
+        return [...base, ...page.items.filter((v) => !seen.has(v.name))];
+      });
       setSubs((prev) => new Set([...prev, ...page.withSubtitles]));
       setNext(page.nextOffset);
       setError(false);
-    } catch {
+    } catch (e) {
+      console.warn('Commons', e);
       setError(true);
     } finally {
       busy.current = false;
@@ -79,7 +84,7 @@ export default function Read() {
           style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
         >
           {item.thumbUrl ? (
-            <Image source={{ uri: item.thumbUrl }} style={styles.thumb} />
+            <Image source={{ uri: item.thumbUrl, headers: HEADERS }} style={styles.thumb} />
           ) : (
             <View style={styles.thumb} />
           )}

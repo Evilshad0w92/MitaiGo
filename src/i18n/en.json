@@ -56,7 +56,9 @@
     "accept": "I accept and continue",
     "dictTitle": "Dictionary",
     "dictBody": "This application uses the JMdict dictionary files. These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence (CC BY-SA 4.0).",
-    "dictLink": "EDRDG — JMdict"
+    "dictLink": "EDRDG — JMdict",
+    "commonsTitle": "Wikimedia Commons videos",
+    "commonsBody": "The Read tab shows freely licensed videos from Wikimedia Commons, with their author and license. To show their text, MitaiGo uses their subtitles or converts their audio on the phone and recognizes it line by line; without the offline Japanese model, those lines are sent to Google's speech recognition service. Transcripts are stored only on this device."
   },
   "feed": {
     "loading": "Finding Japanese videos…",

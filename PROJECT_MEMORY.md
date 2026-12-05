@@ -23,7 +23,8 @@
   - No se modifica ni se tapa el reproductor.
   - Los datos de la API se guardan como máximo 30 días (`API_DATA_TTL` en `src/feed/repo.ts`).
   - Sin puntos ni recompensas.
-- Texto en vivo y transcripción: solo con el reconocimiento de voz del teléfono escuchando la bocina, nunca con los subtítulos de YouTube (commits 6a7ce40, b620405).
+- YouTube: nunca extraer su audio ni sus subtítulos (Políticas III.I.7, III.I.14, III.E.6); el texto en vivo del feed solo escucha la bocina con el micrófono (commits 6a7ce40, b620405).
+- Pestaña Leer: videos de Wikimedia Commons con licencia libre; ahí sí se convierte y transcribe el audio del propio video (sin micrófono) o se usan sus subtítulos — PLAN.md §1 (aprobado el 2026-12-04).
 - Diccionario: JMdict (EDRDG, CC BY-SA 4.0) empaquetado en `assets/dict/jmdict.db`, generado con `tools/build-dict.mjs` desde jmdict-simplified 3.6.2. La atribución está en la pantalla legal — commit 4059b9c, LICENSES_CONTENT.md.
 - Dependencias aprobadas: lista de PLAN.md §7, que incluye `expo-asset` (peer de expo-audio, aprobada el 2026-12-04).
 - Decisiones del 2026-12-04, ya reflejadas en PLAN.md:
@@ -66,6 +67,7 @@
 - Texto en vivo con líneas y tiempos (🔁, 🎙, ⭐ por línea): `src/lang/useLiveTranscript.ts`, `src/lang/TranscriptPanel.tsx` — b620405.
 - Práctica de pronunciación (mantener para hablar, puntuación, comparar): `src/study/PracticePanel.tsx`, `src/lang/useSpeakAttempt.ts`, `src/lang/score.ts` — b620405.
 - Pausa para practicar (cada 3 frases, mínimo cada 45 s; se pasa con 60 % o tras 3 intentos): `src/lang/drill.ts` — 18b3f03.
+- Pestaña Leer (Commons): lista `src/app/(tabs)/read.tsx`, detalle `src/app/read/[name].tsx`, API `src/read/commons.ts`, subtítulos `src/read/subtitles.ts`, transcripción por frases `src/read/transcript.ts`, reproductor HTML5 `src/read/WebVideo.tsx`, módulo nativo `modules/audio-segmenter` — commit de esta función.
 - Perfil (idioma, intereses, legal, borrar todos los datos): `src/app/(tabs)/profile.tsx`, `src/settings/SettingsProvider.tsx` — 44231dc.
 - Progreso: solo un marcador de posición — `src/app/(tabs)/progress.tsx`.
 
@@ -82,7 +84,9 @@
 10. Que el icono de micrófono regrese al momento y permita practicar — hecho (b620405).
 11. Pausar en alguna frase y exigir práctica para avanzar — hecho (18b3f03).
 12. Traducción de cada línea al idioma del usuario (visible en la captura) — pendiente: ML Kit requiere módulo nativo; no se implementó.
-13. Memoria física del proyecto — este archivo.
+13. Memoria física del proyecto — hecho (71c0c68).
+14. El texto en vivo se quedaba en "Escuchando…" — corregido el foco de audio (ab99143).
+15. "La transcripción debe reconocer el video en sí, no por micrófono" → no es legal con YouTube; el usuario pidió otras fuentes → pestaña Leer con Wikimedia Commons y conversión de audio en el teléfono — hecho; [sin verificar] la conversión en un teléfono real.
 
 ## Problemas conocidos y soluciones
 - En Android, el HTML local del reproductor escucha las órdenes en `window`, pero el WebView las entrega en `document`, así que play, pausa y velocidad no funcionaban. Solución: un puente inyectado con `injectedJavaScriptBeforeContentLoaded` — `src/youtube/Player.tsx` (accd167).
@@ -95,6 +99,9 @@
 - El reconocedor de Google (`com.google.android.tts`) pide el foco de audio exclusivo al empezar, y el WebView pausaba el video. Por eso el texto en vivo se quedaba en "Escuchando…". Solución: `markRecognizerStart`/`onRecognizerStart` y reanudar si la pausa llega antes de 2 s — `src/lang/transcribe.ts`, `src/feed/FeedItem.tsx`.
 - Sin el modelo japonés sin conexión, el modo continuo (sesión segmentada) no da resultados en línea. Por eso se usan sesiones cortas que se reinician, y hay un botón para descargar el modelo — `startOptions` en `src/lang/transcribe.ts`.
 - En los emuladores el micrófono no oye el video, así que la transcripción, el texto en vivo y la práctica solo se pueden validar en un teléfono — [sin verificar] en dispositivo real.
+- Wikimedia responde 403 al User-Agent por defecto de okhttp: se envía `User-Agent: MitaiGo/1.0 (language-learning app)` en la API y en las miniaturas — `src/read/commons.ts`.
+- `URLSearchParams` de React Native no admite un objeto como entrada: se codifica a mano — `src/read/commons.ts`.
+- Los tipos de clase de react-native-webview no encajan con @types/react 19: se tipa como componente — `src/read/WebVideo.tsx`.
 - Puerto 8081 ocupado por procesos de node que quedaron colgados: matarlos antes de reiniciar Metro.
 
 ## Cómo ejecutar y probar
