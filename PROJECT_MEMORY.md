@@ -67,7 +67,7 @@
 - Texto en vivo con líneas y tiempos (🔁, 🎙, ⭐ por línea): `src/lang/useLiveTranscript.ts`, `src/lang/TranscriptPanel.tsx` — b620405.
 - Práctica de pronunciación (mantener para hablar, puntuación, comparar): `src/study/PracticePanel.tsx`, `src/lang/useSpeakAttempt.ts`, `src/lang/score.ts` — b620405.
 - Pausa para practicar (cada 3 frases, mínimo cada 45 s; se pasa con 60 % o tras 3 intentos): `src/lang/drill.ts` — 18b3f03.
-- Pestaña Leer (Commons): lista `src/app/(tabs)/read.tsx`, detalle `src/app/read/[name].tsx`, API `src/read/commons.ts`, subtítulos `src/read/subtitles.ts`, transcripción por frases `src/read/transcript.ts`, reproductor HTML5 `src/read/WebVideo.tsx`, módulo nativo `modules/audio-segmenter` — commit de esta función.
+- Pestaña Leer (Commons): lista `src/app/(tabs)/read.tsx`, detalle `src/app/read/[name].tsx`, API `src/read/commons.ts`, subtítulos `src/read/subtitles.ts`, transcripción por frases `src/read/transcript.ts`, reproductor HTML5 `src/read/WebVideo.tsx`, módulo nativo `modules/audio-segmenter` — commits "Pestaña Leer…" y siguientes (`git log --grep=Leer`).
 - Perfil (idioma, intereses, legal, borrar todos los datos): `src/app/(tabs)/profile.tsx`, `src/settings/SettingsProvider.tsx` — 44231dc.
 - Progreso: solo un marcador de posición — `src/app/(tabs)/progress.tsx`.
 
@@ -86,7 +86,7 @@
 12. Traducción de cada línea al idioma del usuario (visible en la captura) — pendiente: ML Kit requiere módulo nativo; no se implementó.
 13. Memoria física del proyecto — hecho (71c0c68).
 14. El texto en vivo se quedaba en "Escuchando…" — corregido el foco de audio (ab99143).
-15. "La transcripción debe reconocer el video en sí, no por micrófono" → no es legal con YouTube; el usuario pidió otras fuentes → pestaña Leer con Wikimedia Commons y conversión de audio en el teléfono — hecho; [sin verificar] la conversión en un teléfono real.
+15. "La transcripción debe reconocer el video en sí, no por micrófono" → no es legal con YouTube; el usuario pidió otras fuentes → pestaña Leer con Wikimedia Commons y conversión de audio en el teléfono — hecho y probado en el emulador (video de 0:42 → 11 frases); [sin verificar] en el teléfono real.
 
 ## Problemas conocidos y soluciones
 - En Android, el HTML local del reproductor escucha las órdenes en `window`, pero el WebView las entrega en `document`, así que play, pausa y velocidad no funcionaban. Solución: un puente inyectado con `injectedJavaScriptBeforeContentLoaded` — `src/youtube/Player.tsx` (accd167).
@@ -99,6 +99,7 @@
 - El reconocedor de Google (`com.google.android.tts`) pide el foco de audio exclusivo al empezar, y el WebView pausaba el video. Por eso el texto en vivo se quedaba en "Escuchando…". Solución: `markRecognizerStart`/`onRecognizerStart` y reanudar si la pausa llega antes de 2 s — `src/lang/transcribe.ts`, `src/feed/FeedItem.tsx`.
 - Sin el modelo japonés sin conexión, el modo continuo (sesión segmentada) no da resultados en línea. Por eso se usan sesiones cortas que se reinician, y hay un botón para descargar el modelo — `startOptions` en `src/lang/transcribe.ts`.
 - En los emuladores el micrófono no oye el video, así que la transcripción, el texto en vivo y la práctica solo se pueden validar en un teléfono — [sin verificar] en dispositivo real.
+- El detector de frases con margen fijo (+12 dB) no encontraba voz en audio comprimido: umbral relativo al rango dinámico y ventanas de 8 s de respaldo; el audio de 240p de Commons va a ~6 kbps, se usa el de 480p — `modules/audio-segmenter`, `src/read/commons.ts`.
 - Wikimedia responde 403 al User-Agent por defecto de okhttp: se envía `User-Agent: MitaiGo/1.0 (language-learning app)` en la API y en las miniaturas — `src/read/commons.ts`.
 - `URLSearchParams` de React Native no admite un objeto como entrada: se codifica a mano — `src/read/commons.ts`.
 - Los tipos de clase de react-native-webview no encajan con @types/react 19: se tipa como componente — `src/read/WebVideo.tsx`.
