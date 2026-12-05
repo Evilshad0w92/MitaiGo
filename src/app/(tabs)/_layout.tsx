@@ -28,6 +28,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('tabs.forYou'), tabBarIcon: icon('▶') }} />
+      <Tabs.Screen name="read" options={{ title: t('tabs.read'), tabBarIcon: icon('文') }} />
       <Tabs.Screen name="review" options={{ title: t('tabs.review'), tabBarIcon: icon('↻') }} />
       <Tabs.Screen name="progress" options={{ title: t('tabs.progress'), tabBarIcon: icon('◔') }} />
       <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarIcon: icon('☰') }} />

@@ -1,0 +1,8 @@
+{
+  "name": "audio-segmenter",
+  "version": "0.1.0",
+  "description": "Decodifica el audio de un video a WAV 16 kHz mono y lo separa en frases (módulo local de MitaiGo).",
+  "main": "index.ts",
+  "license": "MIT",
+  "private": true
+}

@@ -25,6 +25,7 @@ function RootStack() {
           la app siempre arranque en "/" y no caiga en otra ruta (como "legal"). */}
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="onboarding" />
+      <Stack.Screen name="read/[name]" options={{ headerShown: true, title: '' }} />
       <Stack.Screen name="legal" options={{ headerShown: true, title: t('legal.title') }} />
     </Stack>
   );

@@ -236,3 +236,64 @@ export function abortTranscription(): void {
     // nada que cancelar
   }
 }
+
+/** Codificación PCM de 16 bits (android.media.AudioFormat.ENCODING_PCM_16BIT). */
+const ENCODING_PCM_16BIT = 2;
+const FILE_TIMEOUT_MS = 45_000;
+
+/**
+ * Transcribe un WAV 16 kHz mono (una frase del video, ya convertida). No usa el micrófono.
+ * Android 13+ e iOS; si el teléfono no lo permite, el reconocedor responde 'audio-capture'.
+ */
+export async function transcribeFile(uri: string): Promise<{ text: string } | { error: string }> {
+  const m = speech();
+  if (!m || !canTranscribe()) return { error: 'unavailable' };
+  const plan = await recognitionPlan();
+  return new Promise((resolve) => {
+    const finals: string[] = [];
+    let partial = '';
+    let lastError: string | null = null;
+    let done = false;
+    const subs = [
+      m.addListener('result', (e) => {
+        const text = e.results[0]?.transcript ?? '';
+        if (e.isFinal) {
+          if (text) finals.push(text);
+          partial = '';
+        } else partial = text;
+      }),
+      m.addListener('error', (e) => {
+        lastError = e.error;
+      }),
+      m.addListener('end', () => finish()),
+    ];
+    const timer = setTimeout(() => {
+      try {
+        m.stop();
+      } catch {
+        finish();
+      }
+    }, FILE_TIMEOUT_MS);
+    function finish() {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      subs.forEach((s) => s.remove());
+      const text = [...finals, partial].join('').trim();
+      if (text || !lastError || lastError === 'no-speech') resolve({ text });
+      else resolve({ error: lastError });
+    }
+    try {
+      m.start(
+        startOptions(plan, {
+          interimResults: false,
+          volumeChangeEventOptions: { enabled: false },
+          audioSource: { uri, audioChannels: 1, audioEncoding: ENCODING_PCM_16BIT, sampleRate: 16000 },
+        }),
+      );
+    } catch {
+      lastError = 'start';
+      finish();
+    }
+  });
+}

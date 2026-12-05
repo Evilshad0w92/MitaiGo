@@ -3,7 +3,8 @@
     "forYou": "For you",
     "review": "Review",
     "progress": "Progress",
-    "profile": "Profile"
+    "profile": "Profile",
+    "read": "Read"
   },
   "placeholder": {
     "progress": "Your Japanese hours and words will appear here."
@@ -185,5 +186,30 @@
     "passed": "You did it ({{score}}%)! You can continue.",
     "continue": "Continue the video ▶",
     "skip": "Continue anyway ▶"
+  },
+  "read": {
+    "intro": "Japanese videos with free licenses (Wikimedia Commons). Their text appears in sync: from their subtitles or by transcribing their own audio, without the microphone.",
+    "badgeSubs": "📝 Subtitles",
+    "badgeTranscribe": "🎙 Transcribable",
+    "badgeListen": "🎧 Watch only",
+    "error": "Couldn't load Wikimedia Commons. Check your connection.",
+    "empty": "No videos right now.",
+    "notFound": "Video not found. Go back to the list.",
+    "fromSubtitles": "Text: subtitles",
+    "fromSpeech": "Text: transcribed from audio",
+    "attribution": "Video: {{author}} · {{license}} · Wikimedia Commons (tap to see the license)",
+    "noSubtitles": "This video has no subtitles. MitaiGo can convert its audio and transcribe it line by line (takes about as long as the video; it's saved for next time).",
+    "tooLong": "This video is long: only the first 15 minutes will be transcribed.",
+    "transcribe": "🎙 Transcribe the audio",
+    "cannotTranscribe": "Transcribing audio needs the installed app (development build) on Android 13 or newer.",
+    "decoding": "Converting audio… {{pct}}%",
+    "recognizing": "Recognizing lines… {{pct}}%",
+    "transcribeError": {
+      "unavailable": "Speech recognition isn't available.",
+      "noAudio": "This video has no audio.",
+      "nothing": "No speech was recognized (is it only music?).",
+      "unsupported": "Your phone can't transcribe files (needs Android 13+).",
+      "failed": "Couldn't transcribe. Check your connection and try again."
+    }
   }
 }

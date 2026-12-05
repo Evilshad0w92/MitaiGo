@@ -30,7 +30,12 @@ export default function Profile() {
       <Section title={t('profile.language')}>
         <View style={styles.row}>
           {UI_LANGUAGES.map((l) => (
-            <Chip key={l} label={t(`lang.${l}`)} selected={settings.nativeLang === l} onPress={() => update({ nativeLang: l })} />
+            <Chip
+              key={l}
+              label={t(`lang.${l}`)}
+              selected={settings.nativeLang === l}
+              onPress={() => update({ nativeLang: l })}
+            />
           ))}
         </View>
       </Section>
@@ -38,7 +43,12 @@ export default function Profile() {
       <Section title={t('profile.interests')}>
         <View style={styles.row}>
           {INTERESTS.map((i) => (
-            <Chip key={i} label={t(`interest.${i}`)} selected={settings.interests.includes(i)} onPress={() => toggleInterest(i)} />
+            <Chip
+              key={i}
+              label={t(`interest.${i}`)}
+              selected={settings.interests.includes(i)}
+              onPress={() => toggleInterest(i)}
+            />
           ))}
         </View>
       </Section>

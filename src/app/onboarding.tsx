@@ -19,8 +19,7 @@ export default function Onboarding() {
   const accepted = settings.legalAcceptedAt !== null;
   const toggleAccepted = () => update({ legalAcceptedAt: accepted ? null : Date.now() });
 
-  const toggle = (i: Interest) =>
-    setInterests((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]));
+  const toggle = (i: Interest) => setInterests((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]));
 
   const finish = async () => {
     await update({ interests, onboarded: true });
@@ -58,7 +57,12 @@ export default function Onboarding() {
           <Text style={{ color: theme.muted }}>{t('onboarding.interestsHint')}</Text>
         </Section>
 
-        <View style={[styles.acceptBox, { borderColor: accepted ? theme.primary : theme.border, backgroundColor: theme.surface }]}>
+        <View
+          style={[
+            styles.acceptBox,
+            { borderColor: accepted ? theme.primary : theme.border, backgroundColor: theme.surface },
+          ]}
+        >
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: accepted }}
@@ -67,7 +71,10 @@ export default function Onboarding() {
             hitSlop={8}
             style={[
               styles.checkbox,
-              { borderColor: accepted ? theme.primary : theme.muted, backgroundColor: accepted ? theme.primary : 'transparent' },
+              {
+                borderColor: accepted ? theme.primary : theme.muted,
+                backgroundColor: accepted ? theme.primary : 'transparent',
+              },
             ]}
           >
             {accepted && <Text style={[styles.check, { color: theme.onPrimary }]}>✓</Text>}
@@ -86,11 +93,7 @@ export default function Onboarding() {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button
-          label={t('onboarding.start')}
-          disabled={!canFinishOnboarding(interests, accepted)}
-          onPress={finish}
-        />
+        <Button label={t('onboarding.start')} disabled={!canFinishOnboarding(interests, accepted)} onPress={finish} />
       </View>
     </SafeAreaView>
   );

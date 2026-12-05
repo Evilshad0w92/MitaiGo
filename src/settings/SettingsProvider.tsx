@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { USER_TABLES } from '../db/migrations';
 import { setUiLanguage } from '../i18n';
 import { defaultSettings, parseSettings, serializeSettings, type Settings } from './model';
+import { clearTranscripts } from '../read/transcript';
 
 interface SettingsContextValue {
   settings: Settings;
@@ -55,6 +56,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     await db.withTransactionAsync(async () => {
       for (const t of USER_TABLES) await db.execAsync(`DELETE FROM ${t}`);
     });
+    // Transcripciones de videos de Commons (almacenamiento clave-valor aparte).
+    await clearTranscripts().catch(() => {});
     const fresh = deviceDefaults();
     await setUiLanguage(fresh.nativeLang);
     setSettings(fresh);
