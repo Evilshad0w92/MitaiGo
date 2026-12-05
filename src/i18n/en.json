@@ -150,7 +150,11 @@
     "status": {
       "unavailable": "Live text needs speech recognition (it doesn't work in Expo Go).",
       "denied": "No permission for the microphone or speech recognition."
-    }
+    },
+    "modeDevice": "offline",
+    "modeOnline": "online",
+    "download": "⬇️ Download offline Japanese (more accurate, continuous)",
+    "downloadStatus": "Download: {{status}}. When done, pause and resume the video."
   },
   "practice": {
     "prev": "Previous line",

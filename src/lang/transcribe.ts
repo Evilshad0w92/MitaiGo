@@ -1,10 +1,13 @@
-import type { ExpoSpeechRecognitionModuleType } from 'expo-speech-recognition/build/ExpoSpeechRecognitionModule.types';
+import { Platform } from 'react-native';
+import type {
+  ExpoSpeechRecognitionModuleType,
+  ExpoSpeechRecognitionOptions,
+} from 'expo-speech-recognition/build/ExpoSpeechRecognitionModule.types';
 
 /**
- * Transcripción de lo que suena (el tramo del video por el altavoz) con el reconocimiento de
- * voz del teléfono. Usa el modelo sin conexión de japonés si está instalado; si no, el servicio
- * en línea de Google (aprobado por el usuario). Necesita un development build: en Expo Go el
- * módulo nativo no existe y la función queda desactivada.
+ * Reconocimiento de voz del teléfono (lo que suena por la bocina). Usa el modelo japonés sin
+ * conexión si está instalado; si no, el servicio en línea de Google (aprobado por el usuario).
+ * Necesita un development build: en Expo Go el módulo nativo no existe y queda desactivado.
  */
 
 let mod: ExpoSpeechRecognitionModuleType | null | undefined;
@@ -25,6 +28,19 @@ export function speech(): ExpoSpeechRecognitionModuleType | null {
 
 export const LANG = 'ja-JP';
 
+/**
+ * Al empezar a escuchar, el reconocedor de Google pide el foco de audio y el WebView pausa el
+ * video. Quien reproduce video se suscribe aquí para reanudarlo si la pausa llega justo después.
+ */
+const startListeners = new Set<() => void>();
+export function onRecognizerStart(fn: () => void): () => void {
+  startListeners.add(fn);
+  return () => startListeners.delete(fn);
+}
+export function markRecognizerStart(): void {
+  startListeners.forEach((fn) => fn());
+}
+
 export function canTranscribe(): boolean {
   try {
     return speech()?.isRecognitionAvailable() ?? false;
@@ -33,13 +49,96 @@ export function canTranscribe(): boolean {
   }
 }
 
-export async function hasOfflineJapanese(m: ExpoSpeechRecognitionModuleType): Promise<boolean> {
+/** Servicios de Android que hacen el reconocimiento sin conexión en la mayoría de teléfonos. */
+const ON_DEVICE_PACKAGES = ['com.google.android.as', 'com.google.android.tts'];
+
+export interface RecognitionPlan {
+  /** Modelo japonés instalado en el teléfono: reconocimiento continuo, sin red y sin pitidos. */
+  onDevice: boolean;
+  servicePackage?: string;
+}
+
+let planCache: Promise<RecognitionPlan> | null = null;
+
+async function findPlan(m: ExpoSpeechRecognitionModuleType): Promise<RecognitionPlan> {
+  if (Platform.OS !== 'android') return { onDevice: false };
+  let services: string[] = [];
   try {
-    const { installedLocales } = await m.getSupportedLocales({});
-    return installedLocales.some((l) => l.toLowerCase().startsWith('ja'));
+    services = m.getSpeechRecognitionServices();
   } catch {
-    return false;
+    // sin lista: se prueban los conocidos
   }
+  const known = ON_DEVICE_PACKAGES.filter((p) => services.length === 0 || services.includes(p));
+  for (const pkg of [...known, undefined]) {
+    try {
+      const { installedLocales } = await m.getSupportedLocales(pkg ? { androidRecognitionServicePackage: pkg } : {});
+      if (installedLocales.some((l) => l.toLowerCase().startsWith('ja')))
+        return { onDevice: true, servicePackage: pkg };
+    } catch {
+      // este servicio no responde; probar el siguiente
+    }
+  }
+  return { onDevice: false };
+}
+
+export function recognitionPlan(refresh = false): Promise<RecognitionPlan> {
+  const m = speech();
+  if (!m) return Promise.resolve({ onDevice: false });
+  if (refresh || !planCache) planCache = findPlan(m);
+  return planCache;
+}
+
+/**
+ * Opciones de inicio según el plan. Sin modelo instalado, el modo continuo de Android (sesión
+ * segmentada) no da resultados con el servicio en línea, así que se usan sesiones cortas que
+ * se reinician solas.
+ */
+export function startOptions(
+  plan: RecognitionPlan,
+  extra: Partial<ExpoSpeechRecognitionOptions> = {},
+): ExpoSpeechRecognitionOptions {
+  return {
+    lang: LANG,
+    interimResults: true,
+    maxAlternatives: 1,
+    continuous: plan.onDevice || Platform.OS === 'ios',
+    requiresOnDeviceRecognition: plan.onDevice,
+    addsPunctuation: plan.onDevice,
+    androidRecognitionServicePackage: plan.servicePackage,
+    androidIntentOptions: { EXTRA_MASK_OFFENSIVE_WORDS: false },
+    volumeChangeEventOptions: { enabled: true, intervalMillis: 250 },
+    iosCategory: { category: 'playAndRecord', categoryOptions: ['defaultToSpeaker', 'mixWithOthers'], mode: 'default' },
+    ...extra,
+  };
+}
+
+/** Abre la descarga del modelo japonés sin conexión (Android 13+). */
+export async function downloadOfflineJapanese(): Promise<string> {
+  const m = speech();
+  if (!m) return 'unavailable';
+  try {
+    const res = await m.androidTriggerOfflineModelDownload({ locale: LANG });
+    planCache = null;
+    return res.status;
+  } catch (e) {
+    return e instanceof Error ? e.message : 'failed';
+  }
+}
+
+/** Datos para diagnosticar en el teléfono por qué no se reconoce nada. */
+export async function diagnostics(): Promise<string> {
+  const m = speech();
+  if (!m) return 'sin módulo (Expo Go)';
+  const parts: string[] = [`disponible: ${canTranscribe()}`];
+  try {
+    parts.push(`servicios: ${m.getSpeechRecognitionServices().join(', ') || '—'}`);
+    parts.push(`por defecto: ${m.getDefaultRecognitionService().packageName || '—'}`);
+  } catch {
+    // sin datos
+  }
+  const plan = await recognitionPlan(true);
+  parts.push(plan.onDevice ? `modelo japonés: sí (${plan.servicePackage ?? 'por defecto'})` : 'modelo japonés: no');
+  return parts.join(' · ');
 }
 
 export type TranscribeError = 'unavailable' | 'denied' | 'nothing' | 'failed';
@@ -62,14 +161,20 @@ export async function transcribe(
   if (!m || !canTranscribe()) return { error: 'unavailable' };
   const perm = await m.requestPermissionsAsync();
   if (!perm.granted) return { error: 'denied' };
-  const offline = await hasOfflineJapanese(m);
+  const plan = await recognitionPlan();
 
   return new Promise((resolve) => {
     const finals: string[] = [];
     let partial = '';
     let done = false;
+    let started = false;
+    let lastError: string | null = null;
+    const deadline = Date.now() + ms;
     const subs = [
-      m.addListener('start', () => startPlayback()),
+      m.addListener('start', () => {
+        if (!started) startPlayback();
+        started = true;
+      }),
       m.addListener('result', (e) => {
         const text = e.results[0]?.transcript ?? '';
         if (e.isFinal) {
@@ -81,46 +186,46 @@ export async function transcribe(
         onPartial?.([...finals, partial].join(''));
       }),
       m.addListener('error', (e) => {
-        // "no-speech" al final no es un fallo: simplemente no se oyó nada más.
-        if (e.error !== 'no-speech' && e.error !== 'aborted') finish(finals.length ? undefined : 'failed');
+        lastError = e.error;
       }),
-      m.addListener('end', () => finish()),
+      // Las sesiones cortas terminan con el silencio: se reinician hasta acabar el tramo.
+      m.addListener('end', () => {
+        if (done) return;
+        const fatal = lastError === 'not-allowed' || lastError === 'audio-capture';
+        if (Date.now() < deadline - 300 && !fatal) {
+          if (partial) finals.push(partial);
+          partial = '';
+          listen();
+        } else finish();
+      }),
     ];
-    const timer = setTimeout(() => m.stop(), ms);
+    const timer = setTimeout(() => {
+      try {
+        m.stop();
+      } catch {
+        finish();
+      }
+    }, ms);
 
-    function finish(err?: TranscribeError) {
+    function finish() {
       if (done) return;
       done = true;
       clearTimeout(timer);
       subs.forEach((s) => s.remove());
       const text = [...finals, partial].join('').trim();
-      if (err) resolve({ error: err });
-      else if (!text) resolve({ error: 'nothing' });
-      else resolve({ text });
+      if (text) resolve({ text });
+      else resolve({ error: lastError && lastError !== 'no-speech' ? 'failed' : 'nothing' });
     }
 
-    try {
-      m.start({
-        lang: LANG,
-        interimResults: true,
-        continuous: true,
-        maxAlternatives: 1,
-        requiresOnDeviceRecognition: offline,
-        addsPunctuation: offline,
-        androidIntentOptions: {
-          EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: ms,
-          EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: ms,
-          EXTRA_MASK_OFFENSIVE_WORDS: false,
-        },
-        iosCategory: {
-          category: 'playAndRecord',
-          categoryOptions: ['defaultToSpeaker', 'mixWithOthers'],
-          mode: 'default',
-        },
-      });
-    } catch {
-      finish('failed');
+    function listen() {
+      try {
+        markRecognizerStart();
+        m!.start(startOptions(plan));
+      } catch {
+        finish();
+      }
     }
+    listen();
   });
 }
 

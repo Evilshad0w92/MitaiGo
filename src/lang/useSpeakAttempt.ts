@@ -4,7 +4,7 @@ import type { UiLanguage } from '../settings/model';
 import { sentenceReading } from './dict';
 import { openDict } from './openDict';
 import { pronunciationScore, scoreLevel, type ScoreLevel } from './score';
-import { hasOfflineJapanese, LANG, speech } from './transcribe';
+import { recognitionPlan, speech, startOptions } from './transcribe';
 
 export interface Attempt {
   said: string;
@@ -89,17 +89,16 @@ export function useSpeakAttempt(target: string, lang: UiLanguage) {
         // nada
       }
     };
-    const offline = await hasOfflineJapanese(m);
+    const plan = await recognitionPlan();
     try {
-      m.start({
-        lang: LANG,
-        interimResults: true,
-        continuous: true,
-        maxAlternatives: 1,
-        requiresOnDeviceRecognition: offline,
-        recordingOptions: { persist: true },
-        iosCategory: { category: 'playAndRecord', categoryOptions: ['defaultToSpeaker'], mode: 'default' },
-      });
+      // La grabación de tu voz llega por la misma vía que el modelo sin conexión; con el
+      // servicio en línea no se guarda audio (no habrá "comparar"), pero sí la puntuación.
+      m.start(
+        startOptions(plan, {
+          recordingOptions: plan.onDevice ? { persist: true } : undefined,
+          iosCategory: { category: 'playAndRecord', categoryOptions: ['defaultToSpeaker'], mode: 'default' },
+        }),
+      );
     } catch {
       void finish();
     }

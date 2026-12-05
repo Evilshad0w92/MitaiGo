@@ -92,6 +92,8 @@
 - Errores de reproducción 152/153: se usa `baseUrlOverride` como Referer — `src/youtube/Player.tsx` (5381858).
 - Stack.Protected hacía arrancar la app en /legal. Solución: guards con `<Redirect>` — `src/app/_layout.tsx` (0e05a8e).
 - El módulo de reconocimiento de voz no existe en Expo Go: se carga de forma opcional con `require` dentro de try/catch — `src/lang/transcribe.ts`.
+- El reconocedor de Google (`com.google.android.tts`) pide el foco de audio exclusivo al empezar, y el WebView pausaba el video. Por eso el texto en vivo se quedaba en "Escuchando…". Solución: `markRecognizerStart`/`onRecognizerStart` y reanudar si la pausa llega antes de 2 s — `src/lang/transcribe.ts`, `src/feed/FeedItem.tsx`.
+- Sin el modelo japonés sin conexión, el modo continuo (sesión segmentada) no da resultados en línea. Por eso se usan sesiones cortas que se reinician, y hay un botón para descargar el modelo — `startOptions` en `src/lang/transcribe.ts`.
 - En los emuladores el micrófono no oye el video, así que la transcripción, el texto en vivo y la práctica solo se pueden validar en un teléfono — [sin verificar] en dispositivo real.
 - Puerto 8081 ocupado por procesos de node que quedaron colgados: matarlos antes de reiniciar Metro.
 

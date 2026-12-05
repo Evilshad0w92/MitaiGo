@@ -4,6 +4,7 @@ import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'rea
 
 import { canContinue, passed, recordAttempt, trackLine, type DrillTracker, type Gate } from '../lang/drill';
 import { TranscriptPanel } from '../lang/TranscriptPanel';
+import { onRecognizerStart } from '../lang/transcribe';
 import { useLiveTranscript, type LiveLine } from '../lang/useLiveTranscript';
 import { useSettings } from '../settings/SettingsProvider';
 import { clipAround, type Clip } from '../study/clip';
@@ -15,6 +16,9 @@ import { Player } from '../youtube/Player';
 import type { FeedVideo } from './repo';
 
 const SPEEDS = [1, 0.75, 0.5] as const;
+/** Una pausa que llega hasta este tiempo después de empezar a escuchar se considera del reconocedor. */
+const AUTO_RESUME_WINDOW_MS = 2000;
+const LIVE_PAUSE_GRACE_MS = 2500;
 
 interface Props {
   video: FeedVideo;
@@ -74,6 +78,25 @@ export function FeedItem(p: Props) {
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [startAt, setStartAt] = useState(0);
+  // El texto en vivo solo deja de escuchar si la pausa dura un poco (no por pausas momentáneas).
+  const [livePlaying, setLivePlaying] = useState(false);
+  const listenStartedAt = useRef(0);
+  useEffect(
+    () =>
+      onRecognizerStart(() => {
+        listenStartedAt.current = Date.now();
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (playing) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLivePlaying(true);
+      return;
+    }
+    const id = setTimeout(() => setLivePlaying(false), LIVE_PAUSE_GRACE_MS);
+    return () => clearTimeout(id);
+  }, [playing]);
   // Momento en edición: tramo inicial y segundo donde retomar al cerrar la hoja.
   const [draft, setDraft] = useState<{ clip: Clip; resumeS: number; sentence?: string } | null>(null);
   // Frase del texto en vivo que se está practicando.
@@ -110,6 +133,12 @@ export function FeedItem(p: Props) {
   }, [savedFlash]);
 
   const onState = (s: string) => {
+    // El reconocedor de Google pide el foco de audio al empezar y el WebView pausa el video.
+    // Si la pausa llega justo después de que empezó a escuchar, se reanuda sola.
+    if (s === 'paused' && Date.now() - listenStartedAt.current < AUTO_RESUME_WINDOW_MS) {
+      listenStartedAt.current = 0;
+      setTimeout(() => setSegPlaying(true), 150);
+    }
     segOnState(s);
     if (s === 'playing') {
       playingSince.current ??= Date.now();
@@ -142,7 +171,7 @@ export function FeedItem(p: Props) {
 
   const live = useLiveTranscript({
     enabled: p.live && active && !draft && !practice,
-    playing,
+    playing: livePlaying,
     getTime: async () => player.current?.getCurrentTime(),
     onLine: (l) => {
       if (trackLine(drill.current, l.text, p.drill && !practice && !draft)) {
@@ -297,6 +326,9 @@ export function FeedItem(p: Props) {
           lines={live.lines}
           partial={live.partial}
           status={live.status}
+          level={live.level}
+          lastError={live.lastError}
+          onDevice={live.onDevice}
           lang={settings.nativeLang}
           onReplay={(l) => void playClip(lineClip(l))}
           onPractice={openPractice}

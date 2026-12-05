@@ -150,7 +150,11 @@
     "status": {
       "unavailable": "El texto en vivo necesita reconocimiento de voz (no funciona en Expo Go).",
       "denied": "Sin permiso para el micrófono o el reconocimiento de voz."
-    }
+    },
+    "modeDevice": "sin conexión",
+    "modeOnline": "en línea",
+    "download": "⬇️ Descargar japonés sin conexión (más preciso y continuo)",
+    "downloadStatus": "Descarga: {{status}}. Al terminar, pausa y reanuda el video."
   },
   "practice": {
     "prev": "Frase anterior",

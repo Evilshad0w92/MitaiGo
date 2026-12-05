@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { hasOfflineJapanese, LANG, speech } from './transcribe';
+import { markRecognizerStart, recognitionPlan, speech, startOptions } from './transcribe';
 
 /** Retraso típico entre lo que suena y el primer resultado parcial del reconocedor. */
 const LATENCY_S = 1.2;
@@ -37,6 +37,10 @@ export function useLiveTranscript({
   const [lines, setLines] = useState<LiveLine[]>([]);
   const [partial, setPartial] = useState('');
   const [status, setStatus] = useState<LiveStatus>('off');
+  // Diagnóstico visible: nivel del micrófono (−2…10), último error y modo.
+  const [level, setLevel] = useState(-2);
+  const [lastError, setLastError] = useState<string | null>(null);
+  const [onDevice, setOnDevice] = useState<boolean | null>(null);
   const getTimeRef = useRef(getTime);
   const onLineRef = useRef(onLine);
   useEffect(() => {
@@ -66,8 +70,9 @@ export function useLiveTranscript({
         setStatus('denied');
         return;
       }
-      const offline = await hasOfflineJapanese(m);
+      const plan = await recognitionPlan();
       if (stopped) return;
+      setOnDevice(plan.onDevice);
       setStatus('listening');
 
       subs.push(
@@ -86,7 +91,11 @@ export function useLiveTranscript({
           setLines((ls) => [...ls, line].slice(-MAX_LINES));
           onLineRef.current?.(line);
         }),
-        // El reconocedor se detiene solo de vez en cuando: se reinicia mientras siga activo.
+        m.addListener('volumechange', (e) => setLevel(e.value)),
+        m.addListener('error', (e) => {
+          if (e.error !== 'no-speech' && e.error !== 'aborted') setLastError(`${e.error}: ${e.message}`);
+        }),
+        // Sin modelo instalado las sesiones son cortas: se reinician mientras siga activo.
         m.addListener('end', () => {
           utteranceStart = null;
           if (!stopped) setTimeout(listen, 250);
@@ -96,20 +105,8 @@ export function useLiveTranscript({
       function listen() {
         if (stopped) return;
         try {
-          m!.start({
-            lang: LANG,
-            interimResults: true,
-            continuous: true,
-            maxAlternatives: 1,
-            requiresOnDeviceRecognition: offline,
-            addsPunctuation: offline,
-            androidIntentOptions: { EXTRA_MASK_OFFENSIVE_WORDS: false },
-            iosCategory: {
-              category: 'playAndRecord',
-              categoryOptions: ['defaultToSpeaker', 'mixWithOthers'],
-              mode: 'default',
-            },
-          });
+          markRecognizerStart();
+          m!.start(startOptions(plan));
         } catch {
           // Se reintentará con el siguiente 'end'.
         }
@@ -131,5 +128,5 @@ export function useLiveTranscript({
     };
   }, [active]);
 
-  return { lines, partial, status, clear: () => setLines([]) };
+  return { lines, partial, status, level, lastError, onDevice, clear: () => setLines([]) };
 }
