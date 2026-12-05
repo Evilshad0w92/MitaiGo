@@ -31,6 +31,8 @@ export interface MomentDraft {
 
 interface Props {
   initialClip: Clip;
+  /** Frase ya conocida (del texto en vivo): no hace falta volver a escuchar. */
+  initialSentence?: string;
   durationS: number | null;
   onPreview: (c: Clip) => void;
   onCancel: () => void;
@@ -41,7 +43,7 @@ interface Props {
  * Hoja inferior para guardar un momento. Deja ver el reproductor de arriba para escuchar
  * el tramo mientras lo ajustas. Todos los campos de texto son opcionales.
  */
-export function SaveMomentSheet({ initialClip, durationS, onPreview, onCancel, onSave }: Props) {
+export function SaveMomentSheet({ initialClip, initialSentence, durationS, onPreview, onCancel, onSave }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -54,7 +56,7 @@ export function SaveMomentSheet({ initialClip, durationS, onPreview, onCancel, o
   const { settings } = useSettings();
   const suggestions = useDictLookup(picked === term ? '' : term, settings.nativeLang);
 
-  const tr = useTranscription(clip, onPreview, settings.nativeLang);
+  const tr = useTranscription(clip, onPreview, settings.nativeLang, initialSentence);
   // Con transcripción no hace falta escribir: los campos quedan ocultos salvo que los pidas.
   const [manual, setManual] = useState(false);
   const showFields = manual || !tr.available;

@@ -9,7 +9,7 @@ import type { ExpoSpeechRecognitionModuleType } from 'expo-speech-recognition/bu
 
 let mod: ExpoSpeechRecognitionModuleType | null | undefined;
 
-function speech(): ExpoSpeechRecognitionModuleType | null {
+export function speech(): ExpoSpeechRecognitionModuleType | null {
   if (mod === undefined) {
     try {
       // Carga opcional: en Expo Go el módulo nativo no existe.
@@ -33,7 +33,7 @@ export function canTranscribe(): boolean {
   }
 }
 
-async function hasOfflineJapanese(m: ExpoSpeechRecognitionModuleType): Promise<boolean> {
+export async function hasOfflineJapanese(m: ExpoSpeechRecognitionModuleType): Promise<boolean> {
   try {
     const { installedLocales } = await m.getSupportedLocales({});
     return installedLocales.some((l) => l.toLowerCase().startsWith('ja'));

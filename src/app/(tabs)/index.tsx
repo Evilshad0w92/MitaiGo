@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { FeedItem } from '../../feed/FeedItem';
+import { canTranscribe } from '../../lang/transcribe';
 import type { FeedVideo } from '../../feed/repo';
 import { useFeed } from '../../feed/useFeed';
 import { useSettings } from '../../settings/SettingsProvider';
@@ -29,6 +30,8 @@ export default function ForYou() {
   const feed = useFeed();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [activeId, setActiveId] = useState<string | null>(null);
+  // Texto en vivo: activado por defecto si el teléfono tiene reconocimiento de voz.
+  const [live, setLive] = useState(() => canTranscribe());
   const list = useRef<FlatList<FeedVideo>>(null);
   // Al cambiar de pestaña el video se detiene (el reproductor se desmonta).
   const [focused, setFocused] = useState(true);
@@ -96,6 +99,8 @@ export default function ForYou() {
             onBlock={feed.block}
             onUnplayable={unplayable}
             onSaveMoment={feed.saveMoment}
+            live={live}
+            onToggleLive={() => setLive((v) => !v)}
           />
         )}
         getItemLayout={(_, index) => ({ length: size.height, offset: size.height * index, index })}

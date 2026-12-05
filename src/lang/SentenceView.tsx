@@ -15,10 +15,15 @@ export function SentenceView({
   sentence,
   lang,
   highlight,
+  underline,
+  size = 22,
 }: {
   sentence: string;
   lang: UiLanguage;
   highlight?: string | null;
+  /** Subraya cada palabra del diccionario con un color, para ver dónde empieza y termina. */
+  underline?: boolean;
+  size?: number;
 }) {
   const theme = useTheme();
   const [tokens, setTokens] = useState<SentenceToken[] | null>(null);
@@ -53,10 +58,25 @@ export function SentenceView({
               key={i}
               disabled={!tok.entry}
               onPress={() => setSelected(i === selected ? null : i)}
-              style={[styles.token, (i === selected || isHighlight) && { backgroundColor: theme.border }]}
+              style={[
+                styles.token,
+                (i === selected || isHighlight) && { backgroundColor: theme.border },
+                underline &&
+                  tok.entry && {
+                    borderBottomWidth: 3,
+                    borderBottomColor: UNDERLINES[i % UNDERLINES.length],
+                  },
+              ]}
             >
               <Text style={[styles.ruby, { color: theme.muted }]}>{reading ?? ' '}</Text>
-              <Text style={[styles.word, { color: tok.entry ? theme.text : theme.muted }]}>{tok.surface}</Text>
+              <Text
+                style={[
+                  styles.word,
+                  { fontSize: size, lineHeight: size * 1.35, color: tok.entry ? theme.text : theme.muted },
+                ]}
+              >
+                {tok.surface}
+              </Text>
             </Pressable>
           );
         })}
@@ -69,6 +89,8 @@ export function SentenceView({
     </View>
   );
 }
+
+const UNDERLINES = ['#7C9CF5', '#E879A6', '#5FBF8F', '#B48CF2', '#F2A65A'];
 
 const styles = StyleSheet.create({
   box: { gap: 6 },

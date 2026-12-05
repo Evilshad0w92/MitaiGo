@@ -5,7 +5,15 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { lookup, normalizeReading, pickMeaning, queryForms, romaji, segmentSentence } from '../src/lang/dict';
+import {
+  lookup,
+  normalizeReading,
+  pickMeaning,
+  queryForms,
+  romaji,
+  segmentSentence,
+  sentenceReading,
+} from '../src/lang/dict';
 import { deinflect, tokenReading } from '../src/lang/segment';
 
 function open(): SQLiteDatabase {
@@ -106,5 +114,11 @@ describe('lectura de palabras conjugadas', () => {
     expect(tokenReading('行きます', '行く', 'いく')).toBe('いきます');
     expect(tokenReading('学校', '学校', 'がっこう')).toBe('がっこう');
     expect(tokenReading('すごい', 'すごい', 'すごい')).toBeNull();
+  });
+});
+
+describe('lectura de frases', () => {
+  it('convierte la frase a kana para comparar la pronunciación', async () => {
+    expect(await sentenceReading(open(), '今度こそ行ってきます', 'es')).toBe('こんどこそいってきます');
   });
 });

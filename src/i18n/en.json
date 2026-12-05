@@ -140,5 +140,38 @@
     "compare": "⇄ Compare",
     "recording": "Recording… repeat the moment.",
     "denied": "No microphone permission. Tap here to open settings."
+  },
+  "live": {
+    "toggle": "Live text",
+    "listening": "👂 Listening…",
+    "hint": "Text appears while people talk in the video. Turn the volume up; no headphones.",
+    "replay": "Replay this line",
+    "practice": "Practice this line",
+    "status": {
+      "unavailable": "Live text needs speech recognition (it doesn't work in Expo Go).",
+      "denied": "No permission for the microphone or speech recognition."
+    }
+  },
+  "practice": {
+    "prev": "Previous line",
+    "next": "Next line",
+    "close": "Close",
+    "original": "Play the original",
+    "mine": "Play my voice",
+    "compare": "Compare: original, then my voice",
+    "hold": "Hold to speak",
+    "listening": "Listening… release when done",
+    "youSaid": "You said:",
+    "level": {
+      "excellent": "Excellent!",
+      "good": "Very good!",
+      "close": "Almost",
+      "again": "Try again"
+    },
+    "error": {
+      "unavailable": "Speech recognition isn't available.",
+      "denied": "No microphone permission.",
+      "nothing": "I didn't hear you. Hold while you speak."
+    }
   }
 }

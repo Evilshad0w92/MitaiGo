@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { isRomaji, toHiragana, toKatakana, toRomaji } from 'wanakana';
 
 import type { UiLanguage } from '../settings/model';
-import { candidateForms, segment, type Token } from './segment';
+import { candidateForms, segment, tokenReading, type Token } from './segment';
 
 /** Búsqueda en JMdict (lógica pura sobre la base del diccionario; ver openDict.ts). */
 
@@ -129,4 +129,12 @@ export async function segmentSentence(
     ...t,
     entry: t.base ? (entries.get(t.base) ?? null) : null,
   }));
+}
+
+/** Lectura completa de una frase en kana (palabras conocidas por su lectura; el resto tal cual). */
+export async function sentenceReading(db: SQLiteDatabase, sentence: string, lang: UiLanguage): Promise<string> {
+  const tokens = await segmentSentence(db, sentence, lang);
+  return tokens
+    .map((t) => (t.entry && t.base ? (tokenReading(t.surface, t.base, t.entry.kana) ?? t.surface) : t.surface))
+    .join('');
 }

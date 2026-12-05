@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { TranscriptPanel } from '../lang/TranscriptPanel';
+import { useLiveTranscript, type LiveLine } from '../lang/useLiveTranscript';
+import { useSettings } from '../settings/SettingsProvider';
 import { clipAround, type Clip } from '../study/clip';
+import { PracticePanel } from '../study/PracticePanel';
 import { SaveMomentSheet, type MomentDraft } from '../study/SaveMomentSheet';
 import { useSegmentPlayer } from '../study/useSegmentPlayer';
 import { MIN_TOUCH, useTheme } from '../ui/theme';
@@ -23,6 +27,9 @@ interface Props {
   onBlock: (v: FeedVideo) => void;
   onUnplayable: (v: FeedVideo) => void;
   onSaveMoment: (v: FeedVideo, d: MomentDraft) => Promise<void>;
+  /** Texto en vivo (reconocimiento de voz) activado. */
+  live: boolean;
+  onToggleLive: () => void;
 }
 
 export function formatDuration(s: number | null): string {
@@ -45,13 +52,28 @@ export function FeedItem(p: Props) {
     playSegment,
     pause,
     resumeAt,
-  } = useSegmentPlayer({ initiallyPlaying: true });
+  } = useSegmentPlayer({ initiallyPlaying: true, onEnd: () => flushEnd() });
+  // Quien espera a que termine un tramo (práctica: "comparar").
+  const endWaiters = useRef<(() => void)[]>([]);
+  const flushEnd = () => {
+    const waiting = endWaiters.current;
+    endWaiters.current = [];
+    waiting.forEach((resolve) => resolve());
+  };
+  const playClip = (c: Clip) =>
+    new Promise<void>((resolve) => {
+      endWaiters.current.push(resolve);
+      playSegment(c);
+    });
+  const { settings } = useSettings();
   const [speed, setSpeed] = useState<number>(1);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [startAt, setStartAt] = useState(0);
   // Momento en edición: tramo inicial y segundo donde retomar al cerrar la hoja.
-  const [draft, setDraft] = useState<{ clip: Clip; resumeS: number } | null>(null);
+  const [draft, setDraft] = useState<{ clip: Clip; resumeS: number; sentence?: string } | null>(null);
+  // Frase del texto en vivo que se está practicando.
+  const [practice, setPractice] = useState<LiveLine | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
 
   // Cronómetro de lo que realmente se reproduce (solo mientras está en "playing").
@@ -111,6 +133,33 @@ export function FeedItem(p: Props) {
     p.onToggleCaptions();
   };
 
+  const live = useLiveTranscript({
+    enabled: p.live && active && !draft && !practice,
+    playing,
+    getTime: async () => player.current?.getCurrentTime(),
+  });
+  const lineClip = (l: LiveLine): Clip => ({ startMs: l.startS * 1000, endMs: l.endS * 1000 });
+
+  const openPractice = (l: LiveLine) => {
+    pause();
+    setPractice(l);
+    void playClip(lineClip(l));
+  };
+  const closePractice = () => {
+    if (practice) resumeAt(practice.endS);
+    setPractice(null);
+  };
+  const practiceIdx = practice ? live.lines.findIndex((l) => l.id === practice.id) : -1;
+  const goPractice = (delta: number) => {
+    const l = live.lines[practiceIdx + delta];
+    if (l) openPractice(l);
+  };
+  const saveLine = async (l: LiveLine) => {
+    const now = (await player.current?.getCurrentTime().catch(() => 0)) ?? 0;
+    pause();
+    setDraft({ clip: lineClip(l), resumeS: practice ? l.endS : now, sentence: l.text });
+  };
+
   const startMoment = async () => {
     const now = (await player.current?.getCurrentTime().catch(() => 0)) ?? 0;
     pause();
@@ -118,7 +167,7 @@ export function FeedItem(p: Props) {
   };
 
   const closeMoment = () => {
-    if (draft) resumeAt(draft.resumeS);
+    if (draft && !practice) resumeAt(draft.resumeS);
     setDraft(null);
   };
 
@@ -165,7 +214,7 @@ export function FeedItem(p: Props) {
       </View>
 
       <View style={styles.info}>
-        <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>
+        <Text style={[styles.title, { color: theme.text }]} numberOfLines={p.live ? 1 : 2}>
           {video.title}
         </Text>
         <Text style={[styles.meta, { color: theme.muted }]} numberOfLines={1}>
@@ -180,21 +229,45 @@ export function FeedItem(p: Props) {
             onPress={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) + 1) % SPEEDS.length])}
             a11y={t('feed.speed')}
           />
-          <Ctl
-            label={p.captions ? t('feed.modeRead') : t('feed.modeEar')}
-            onPress={toggleCaptions}
-            a11y={t('feed.modeHint')}
-          />
+          <Ctl label={p.captions ? '📖' : '🎧'} onPress={toggleCaptions} a11y={t('feed.modeHint')} />
           <Ctl label="⭐" onPress={startMoment} disabled={!active || !started} a11y={t('moment.save')} />
+          <Ctl label="📝" onPress={p.onToggleLive} a11y={t('live.toggle')} selected={p.live} />
           <Ctl label="⋯" onPress={more} a11y={t('feed.more')} />
         </View>
-        <Text style={[styles.hint, { color: savedFlash ? theme.primary : theme.muted }]}>
-          {savedFlash ? t('moment.saved') : started ? t('moment.starHint') : t('feed.swipeHint')}
-        </Text>
+        {(savedFlash || !p.live) && (
+          <Text style={[styles.hint, { color: savedFlash ? theme.primary : theme.muted }]}>
+            {savedFlash ? t('moment.saved') : started ? t('moment.starHint') : t('feed.swipeHint')}
+          </Text>
+        )}
       </View>
+      {active && practice && (
+        <ScrollView style={styles.practice} contentContainerStyle={styles.practiceContent} nestedScrollEnabled>
+          <PracticePanel
+            key={practice.id}
+            sentence={practice.text}
+            playOriginal={() => playClip(lineClip(practice))}
+            onPrev={practiceIdx > 0 ? () => goPractice(-1) : undefined}
+            onNext={practiceIdx >= 0 && practiceIdx < live.lines.length - 1 ? () => goPractice(1) : undefined}
+            onClose={closePractice}
+            onSave={() => void saveLine(practice)}
+          />
+        </ScrollView>
+      )}
+      {active && !practice && p.live && (
+        <TranscriptPanel
+          lines={live.lines}
+          partial={live.partial}
+          status={live.status}
+          lang={settings.nativeLang}
+          onReplay={(l) => void playClip(lineClip(l))}
+          onPractice={openPractice}
+          onSave={(l) => void saveLine(l)}
+        />
+      )}
       {draft && (
         <SaveMomentSheet
           initialClip={draft.clip}
+          initialSentence={draft.sentence}
           durationS={video.durationS}
           onPreview={playSegment}
           onCancel={closeMoment}
@@ -210,11 +283,13 @@ function Ctl({
   onPress,
   disabled,
   a11y,
+  selected,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   a11y: string;
+  selected?: boolean;
 }) {
   const theme = useTheme();
   return (
@@ -223,7 +298,16 @@ function Ctl({
       accessibilityLabel={a11y}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.ctl, { backgroundColor: theme.surface, borderColor: theme.border, opacity: disabled ? 0.4 : 1 }]}
+      accessibilityState={{ selected: !!selected, disabled: !!disabled }}
+      style={[
+        styles.ctl,
+        {
+          backgroundColor: theme.surface,
+          borderColor: selected ? theme.primary : theme.border,
+          borderWidth: selected ? 2 : 1,
+          opacity: disabled ? 0.4 : 1,
+        },
+      ]}
     >
       <Text style={[styles.ctlText, { color: theme.text }]}>{label}</Text>
     </Pressable>
@@ -232,14 +316,14 @@ function Ctl({
 
 const styles = StyleSheet.create({
   media: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#000' },
-  info: { padding: 16, gap: 6 },
+  info: { paddingHorizontal: 16, paddingTop: 10, gap: 4 },
   title: { fontSize: 17, fontWeight: '700', lineHeight: 23 },
   meta: { fontSize: 14 },
-  controls: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
+  controls: { flexDirection: 'row', gap: 6, marginTop: 6, flexWrap: 'wrap' },
   ctl: {
     minHeight: MIN_TOUCH,
     minWidth: MIN_TOUCH,
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
     borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
@@ -247,4 +331,6 @@ const styles = StyleSheet.create({
   },
   ctlText: { fontSize: 15, fontWeight: '600' },
   hint: { fontSize: 13, marginTop: 6 },
+  practice: { flex: 1 },
+  practiceContent: { paddingHorizontal: 12, paddingBottom: 16 },
 });

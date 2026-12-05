@@ -19,13 +19,15 @@ export type TranscriptionState =
  * Al abrir la hoja de ⭐: repite el tramo y lo transcribe, y separa la frase en palabras.
  * `play` reproduce el tramo en el reproductor de YouTube.
  */
-export function useTranscription(clip: Clip, play: (c: Clip) => void, lang: UiLanguage) {
+export function useTranscription(clip: Clip, play: (c: Clip) => void, lang: UiLanguage, initialSentence?: string) {
   const available = canTranscribe();
   const [state, setState] = useState<TranscriptionState>(
     available ? { phase: 'listening', partial: '' } : { phase: 'off' },
   );
   const run = useRef(0);
   const latest = useRef({ clip, play, lang });
+  // La frase inicial se usa solo la primera vez; "Escuchar otra vez" sí transcribe.
+  const initial = useRef(initialSentence?.trim() || null);
   useEffect(() => {
     latest.current = { clip, play, lang };
   });
@@ -35,11 +37,15 @@ export function useTranscription(clip: Clip, play: (c: Clip) => void, lang: UiLa
     const id = ++run.current;
     const { clip: c, play: p, lang: l } = latest.current;
     setState({ phase: 'listening', partial: '' });
-    const res = await transcribe(c.endMs - c.startMs + TAIL_MS, () => p(c), {
-      onPartial: (partial) => {
-        if (run.current === id) setState({ phase: 'listening', partial });
-      },
-    });
+    const given = initial.current;
+    initial.current = null;
+    const res = given
+      ? { text: given }
+      : await transcribe(c.endMs - c.startMs + TAIL_MS, () => p(c), {
+          onPartial: (partial) => {
+            if (run.current === id) setState({ phase: 'listening', partial });
+          },
+        });
     if (run.current !== id) return;
     if ('error' in res) {
       setState({ phase: 'error', error: res.error });

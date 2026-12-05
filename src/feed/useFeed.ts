@@ -6,7 +6,15 @@ import type { MomentDraft } from '../study/SaveMomentSheet';
 import { saveMoment } from '../study/repo';
 import { rankFeed } from './ranker';
 import { refreshFeed, type RefreshResult } from './refresh';
-import { blockChannel, dismissVideo, loadAffinities, loadCandidates, markUnplayable, recordView, type FeedVideo } from './repo';
+import {
+  blockChannel,
+  dismissVideo,
+  loadAffinities,
+  loadCandidates,
+  markUnplayable,
+  recordView,
+  type FeedVideo,
+} from './repo';
 
 export interface FeedState {
   items: FeedVideo[];

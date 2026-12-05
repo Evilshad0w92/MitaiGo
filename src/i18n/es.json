@@ -140,5 +140,38 @@
     "compare": "⇄ Comparar",
     "recording": "Grabando… repite el momento.",
     "denied": "Sin permiso para usar el micrófono. Toca aquí para abrir los ajustes."
+  },
+  "live": {
+    "toggle": "Texto en vivo",
+    "listening": "👂 Escuchando…",
+    "hint": "El texto aparece mientras hablan en el video. Sube el volumen; sin audífonos.",
+    "replay": "Repetir esta frase",
+    "practice": "Practicar esta frase",
+    "status": {
+      "unavailable": "El texto en vivo necesita reconocimiento de voz (no funciona en Expo Go).",
+      "denied": "Sin permiso para el micrófono o el reconocimiento de voz."
+    }
+  },
+  "practice": {
+    "prev": "Frase anterior",
+    "next": "Frase siguiente",
+    "close": "Cerrar",
+    "original": "Escuchar el original",
+    "mine": "Escuchar mi voz",
+    "compare": "Comparar: original y luego mi voz",
+    "hold": "Mantén pulsado para hablar",
+    "listening": "Escuchándote… suelta al terminar",
+    "youSaid": "Dijiste:",
+    "level": {
+      "excellent": "¡Excelente!",
+      "good": "¡Muy bien!",
+      "close": "Casi",
+      "again": "Otra vez"
+    },
+    "error": {
+      "unavailable": "El reconocimiento de voz no está disponible.",
+      "denied": "Sin permiso para el micrófono.",
+      "nothing": "No te oí. Mantén pulsado mientras hablas."
+    }
   }
 }

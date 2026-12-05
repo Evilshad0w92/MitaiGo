@@ -12,6 +12,7 @@ import { Player } from '../youtube/Player';
 import { formatClock } from './clip';
 import { formatInterval, GRADES, previewIntervals, type StudyGrade } from './fsrs';
 import { answerCard, deleteMoment, type ReviewItem } from './repo';
+import { PracticePanel } from './PracticePanel';
 import { ShadowingPanel } from './ShadowingPanel';
 import { useSegmentPlayer } from './useSegmentPlayer';
 
@@ -153,7 +154,11 @@ export function ReviewCard({ item, width, left, doneToday, onDone }: Props) {
               </Text>
             </View>
             {shadowing ? (
-              <ShadowingPanel clipMs={clip.endMs - clip.startMs} playOriginal={playOriginal} />
+              item.sentence ? (
+                <PracticePanel sentence={item.sentence} playOriginal={playOriginal} />
+              ) : (
+                <ShadowingPanel clipMs={clip.endMs - clip.startMs} playOriginal={playOriginal} />
+              )
             ) : (
               <Button label={t('shadowing.open')} variant="secondary" onPress={() => setShadowing(true)} />
             )}
