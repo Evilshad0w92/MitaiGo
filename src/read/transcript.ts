@@ -32,6 +32,8 @@ export async function cachedTranscript(name: string): Promise<Transcript | null>
   if (!raw) return null;
   try {
     const t = JSON.parse(raw) as Transcript;
+    // Una transcripción "terminada" sin frases es un intento fallido: se vuelve a intentar.
+    if ((t.complete ?? true) && t.lines.length === 0) return null;
     return { ...t, complete: t.complete ?? true };
   } catch {
     return null;
@@ -55,7 +57,10 @@ export function canTranscribeVideos(): boolean {
 }
 
 export class TranscribeVideoError extends Error {
-  constructor(public readonly reason: 'unavailable' | 'noAudio' | 'nothing' | 'unsupported' | 'failed') {
+  constructor(
+    public readonly reason: 'unavailable' | 'noAudio' | 'nothing' | 'unsupported' | 'failed',
+    public readonly detail: string | null = null,
+  ) {
     super(reason);
   }
 }
@@ -95,6 +100,7 @@ export async function transcribeVideo(
   }
   const lines = [...previous];
   let from = fromS;
+  let lastRecognitionError: string | null = null;
   let end = false;
   while (!end) {
     if (isCancelled()) return save(v.name, { source: 'speech', lines, complete: false, nextFromS: from });
@@ -119,7 +125,10 @@ export async function transcribeVideo(
       if (isCancelled()) return save(v.name, { source: 'speech', lines, complete: false, nextFromS: s.startMs / 1000 });
       step(`reconociendo ${i + 1}/${segments.length}`);
       const r = await transcribeFile(s.uri);
-      if ('error' in r) step(`reconocimiento: ${r.error}`);
+      if ('error' in r) {
+        lastRecognitionError = r.error;
+        step(`reconocimiento: ${r.error}`);
+      }
       if ('error' in r) {
         if (r.error === 'audio-capture' || r.error === 'unavailable') throw new TranscribeVideoError('unsupported');
       } else if (r.text) {
@@ -129,11 +138,14 @@ export async function transcribeVideo(
     }
     from = next;
     onUpdate([...lines], from);
-    await save(v.name, { source: 'speech', lines, complete: end, nextFromS: from });
+    if (lines.length > 0) await save(v.name, { source: 'speech', lines, complete: end, nextFromS: from });
     void seg.clearCache().catch(() => {});
   }
   void seg.clearMedia().catch(() => {});
-  if (lines.length === 0) throw new TranscribeVideoError('nothing');
+  if (lines.length === 0) {
+    await Storage.removeItemAsync(key(v.name));
+    throw new TranscribeVideoError(lastRecognitionError ? 'failed' : 'nothing', lastRecognitionError);
+  }
   return { source: 'speech', lines, complete: true };
 }
 

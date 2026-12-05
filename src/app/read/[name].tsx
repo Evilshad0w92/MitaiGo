@@ -39,7 +39,7 @@ type Status =
   | { kind: 'ready'; transcript: Transcript }
   | { kind: 'unavailable' }
   | { kind: 'working'; doneUntilS: number; lines: TimedLine[]; step?: string }
-  | { kind: 'error'; reason: string };
+  | { kind: 'error'; reason: string; detail?: string | null };
 
 /** Video de Commons con su texto sincronizado, práctica por frase y pausas para practicar. */
 export default function ReadVideo() {
@@ -109,7 +109,11 @@ export default function ReadVideo() {
         if (!cancelled.current) setStatus({ kind: 'ready', transcript: tr });
       } catch (e) {
         if (!cancelled.current)
-          setStatus({ kind: 'error', reason: e instanceof TranscribeVideoError ? e.reason : 'failed' });
+          setStatus({
+            kind: 'error',
+            reason: e instanceof TranscribeVideoError ? e.reason : 'failed',
+            detail: e instanceof TranscribeVideoError ? e.detail : String(e),
+          });
       }
     })();
     return () => {
@@ -202,6 +206,7 @@ export default function ReadVideo() {
       {status.kind === 'error' && (
         <View style={styles.gap}>
           <Text style={[styles.info, { color: theme.danger }]}>{t(`read.transcribeError.${status.reason}`)}</Text>
+          {status.detail ? <Text style={[styles.source, { color: theme.muted }]}>{status.detail}</Text> : null}
           <Button label={t('feed.retry')} onPress={() => setAttempt((a) => a + 1)} />
         </View>
       )}
