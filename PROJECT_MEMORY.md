@@ -25,13 +25,12 @@
   - Sin puntos ni recompensas.
 - Texto en vivo y transcripción: solo con el reconocimiento de voz del teléfono escuchando la bocina, nunca con los subtítulos de YouTube (commits 6a7ce40, b620405).
 - Diccionario: JMdict (EDRDG, CC BY-SA 4.0) empaquetado en `assets/dict/jmdict.db`, generado con `tools/build-dict.mjs` desde jmdict-simplified 3.6.2. La atribución está en la pantalla legal — commit 4059b9c, LICENSES_CONTENT.md.
-- Dependencias aprobadas: lista de PLAN.md §7. Instaladas además fuera de esa lista:
-  - `expo-asset` (peer requerido por expo-audio, commit 6a7ce40). **Contradicción abierta**: no está en PLAN.md §7 y no se pidió aprobación explícita.
-- **Contradicciones abiertas entre PLAN.md y el código (pendientes de decisión del usuario; no se eligió versión):**
-  - PLAN.md §4: los Shorts ocupan toda la pantalla. Código: todos los videos van en 16:9 (`src/feed/FeedItem.tsx`, commit 0e05a8e).
-  - PLAN.md §7: rutas en `app/` en la raíz. Código y AGENTS.md: `src/app/`.
-  - PLAN.md §1 y §5 no mencionan el reconocimiento de voz de Google. El código lo usa (commit 6a7ce40).
-  - PLAN.md §4: 3 modos (Oído, Lectura, 🆘 Apoyo). El código solo tiene interfaz para Oído y Lectura; 'help' existe en `VIEW_MODES` (`src/settings/model.ts`) sin interfaz.
+- Dependencias aprobadas: lista de PLAN.md §7, que incluye `expo-asset` (peer de expo-audio, aprobada el 2026-12-04).
+- Decisiones del 2026-12-04, ya reflejadas en PLAN.md:
+  - Todos los videos en 16:9 (PLAN.md §4).
+  - Rutas en `src/app/` (PLAN.md §7).
+  - Reconocimiento de voz de Google en línea como servicio aprobado (PLAN.md §1, §5).
+  - Modo 🆘 Apoyo pendiente, sin interfaz (PLAN.md §4).
 
 ## Reglas de trabajo
 - Preguntar antes de:
@@ -112,7 +111,7 @@
 - Restringir la clave de la API al paquete Android y su SHA-1 — PLAN.md §5.
 - Traducción de líneas con ML Kit (requiere módulo nativo y un dev build nuevo) — PLAN.md §7.
 - Validar en un teléfono real la transcripción, el texto en vivo, la puntuación y la pausa para practicar — [sin verificar].
-- Resolver las contradicciones abiertas de "Decisiones fijas".
+- Modo 🆘 Apoyo (traducción automática de YouTube) — PLAN.md §4.
 
 ## Última actualización
 - 2026-12-04, sobre el commit 18b3f03.

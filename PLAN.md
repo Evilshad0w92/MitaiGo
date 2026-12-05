@@ -19,6 +19,7 @@ Abres la app y aparece un **feed de videos en japonés elegido por un algoritmo*
 | **Canales semilla verificados** | RSS público `youtube.com/feeds/videos.xml?channel_id=…`, que trae los últimos 15 videos | 0 |
 | **Canales descubiertos** | Si un canal de las tendencias te gusta (lo ves completo o guardas momentos), pasa a seguirse por RSS | 0 |
 | **Metadatos y filtros** | `videos.list?id=…` (hasta 50 IDs por llamada), con las partes `snippet, contentDetails, status` | 1 unidad por cada 50 videos |
+| **Reconocimiento de voz** (transcripción del momento, texto en vivo, práctica) | Reconocimiento del teléfono (`expo-speech-recognition`). Usa el modelo japonés sin conexión si está instalado; si no, el servicio en línea de Google. Aprobado por el usuario el 2026-12-04. | 0 (no usa la cuota de YouTube) |
 
 La cuota es de 10.000 unidades al día. Un refresco del feed cuesta unas 10 unidades, así que para uso personal sobra.
 
@@ -67,10 +68,9 @@ Se aplican siempre, antes de que un video entre al feed:
 ## 4. Experiencia
 
 - **Pestaña "Para ti"**: un feed vertical.
-  - Los Shorts ocupan toda la pantalla.
-  - Los videos largos se muestran en 16:9 con los controles de estudio debajo.
+  - Todos los videos se muestran en 16:9 con los controles de estudio debajo (la API no indica si un video es vertical). Decidido el 2026-12-04, commit 0e05a8e.
   - El video se reproduce cuando está visible en más del 50 % de la pantalla.
-- **3 modos de visionado:** 🎧 Oído (sin subtítulos), 📖 Lectura (subtítulos japoneses de YouTube) y 🆘 Apoyo (traducción automática de YouTube, que se activa en ⚙️).
+- **3 modos de visionado:** 🎧 Oído (sin subtítulos), 📖 Lectura (subtítulos japoneses de YouTube) y 🆘 Apoyo (traducción automática de YouTube, que se activa en ⚙️). **Apoyo: pendiente, todavía sin interfaz.**
 - **Controles de estudio:** ⏪ 5 s, bucle A–B, velocidad 0.5x / 0.75x / 1x y ⭐ Guardar momento. Si quieres, escribes la palabra o la frase, y la app la busca en JMdict (con furigana y romaji) y la traduce con ML Kit.
 - **Repaso FSRS**: reproduce el momento exacto del video. Tope diario de 20 tarjetas.
 - **Shadowing**: el tramo se repite en bucle, grabas tu voz y la escuchas después del original.
@@ -90,6 +90,7 @@ Fuentes: https://developers.google.com/youtube/terms/developer-policies y su gu�
 | III.I.5 / III.I.6: no bloquear anuncios ni modificar el reproductor | Los controles van **fuera** del reproductor. No se tapa nada. |
 | III.F.3.c: no premiar por ver contenido | **Sin puntos, insignias ni recompensas.** El contador de horas es solo informativo y no compara contra estadísticas de YouTube. |
 | III.E.4.h y la guía: no crear métricas derivadas de los datos de la API | No se muestran métricas propias sobre videos o canales. Las vistas, títulos, etc. se muestran tal como los da la API. |
+| Subtítulos de YouTube | No se extraen. El texto en vivo y las transcripciones salen solo del reconocimiento de voz del teléfono, que escucha lo que suena por la bocina. |
 | III.D.1.d: no publicar la clave | La clave va en `.env` (en `.gitignore`), restringida al paquete Android y al bundle de iOS |
 
 **Zona gris (dicha con honestidad):**
@@ -140,7 +141,7 @@ CREATE TABLE watch_log (day TEXT NOT NULL, seconds INTEGER NOT NULL, PRIMARY KEY
 ## 7. Estructura y dependencias
 
 ```
-app/  _layout · onboarding · (tabs)/{index=Para ti, review, progress, profile} · moment/[id] · shadowing/[momentId] · kana · legal
+src/app/  _layout · onboarding · (tabs)/{index=Para ti, review, progress, profile} · legal · (pendiente: kana)   ← rutas de Expo Router en src/app (AGENTS.md)
 src/  db/ · youtube/{api.ts, rss.ts, player.tsx, filters.ts} · feed/{ranker.ts, refresh.ts, seedChannels.ts}
       lang/ja/ · features/{cards, shadowing, translation} · i18n/ · ui/
 assets/dict/jmdict-ja.db · tools/build-dict.ts · __tests__/ (ranker, filters, parseo RSS, FSRS, puntuación)
@@ -148,7 +149,7 @@ assets/dict/jmdict-ja.db · tools/build-dict.ts · __tests__/ (ranker, filters, 
 
 | Paquete | Versión | Licencia |
 |---|---|---|
-| expo / expo-router / expo-dev-client / expo-sqlite / expo-audio / expo-file-system / expo-sharing / expo-localization | 58.x | MIT |
+| expo / expo-router / expo-dev-client / expo-sqlite / expo-audio / expo-asset (requerida por expo-audio, aprobada el 2026-12-04) / expo-file-system / expo-sharing / expo-localization | 58.x | MIT |
 | react-native-youtube-iframe + react-native-webview | 2.4.1 / 14.0.1 | MIT |
 | expo-speech-recognition | 58.1.2 | MIT |
 | ts-fsrs | 6.0.1 | MIT |
