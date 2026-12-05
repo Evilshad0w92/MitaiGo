@@ -200,18 +200,14 @@
     "fromSubtitles": "Texto: subtítulos",
     "fromSpeech": "Texto: transcrito del audio",
     "attribution": "Video: {{author}} · {{license}} · Wikimedia Commons (toca para ver la licencia)",
-    "noSubtitles": "Este video no trae subtítulos. MitaiGo puede convertir su audio y transcribirlo frase por frase (tarda más o menos lo que dura el video; se guarda para la próxima vez).",
-    "tooLong": "Este video es largo: se transcribirán solo los primeros 15 minutos.",
-    "transcribe": "🎙 Transcribir el audio",
     "cannotTranscribe": "Para transcribir el audio hace falta la app instalada (development build) en Android 13 o superior.",
-    "decoding": "Convirtiendo el audio… {{pct}}%",
-    "recognizing": "Reconociendo frases… {{pct}}%",
     "transcribeError": {
       "unavailable": "El reconocimiento de voz no está disponible.",
       "noAudio": "El video no tiene audio.",
       "nothing": "No se reconoció habla en este video (¿es solo música?).",
       "unsupported": "Tu teléfono no permite transcribir archivos (requiere Android 13+).",
       "failed": "No se pudo transcribir. Revisa la conexión e inténtalo otra vez."
-    }
+    },
+    "transcribing": "🎙 Transcribiendo el audio mientras lo ves… {{done}} de {{total}}"
   }
 }

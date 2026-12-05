@@ -35,22 +35,27 @@ class AudioSegmenterModule : Module() {
     Name("AudioSegmenter")
     Events("onProgress")
 
-    AsyncFunction("segment") { url: String, maxSeconds: Double ->
+    /**
+     * Procesa solo [startS, startS + lengthS] (salta con seek; con WebM y servidores con Range
+     * no descarga lo anterior). Devuelve las frases y si se llegó al final del audio.
+     */
+    AsyncFunction("segmentRange") { url: String, startS: Double, lengthS: Double ->
       val context = appContext.reactContext ?: throw CodedException("NO_CONTEXT", "Sin contexto de Android", null)
-      val pcm = decodeToMono16k(url, maxSeconds) { p ->
+      val decoded = decodeToMono16k(url, startS, lengthS) { p ->
         sendEvent("onProgress", mapOf("progress" to p))
       }
-      val segments = findSegments(pcm)
+      val offsetMs = decoded.startUs / 1000.0
       val dir = File(context.cacheDir, "segments_${System.currentTimeMillis()}").apply { mkdirs() }
-      segments.mapIndexed { i, (start, end) ->
+      val segments = findSegments(decoded.pcm).mapIndexed { i, (start, end) ->
         val file = File(dir, "seg_$i.wav")
-        writeWav(file, pcm, start, end)
+        writeWav(file, decoded.pcm, start, end)
         mapOf(
           "uri" to "file://${file.absolutePath}",
-          "startMs" to start * 1000.0 / RATE,
-          "endMs" to end * 1000.0 / RATE,
+          "startMs" to offsetMs + start * 1000.0 / RATE,
+          "endMs" to offsetMs + end * 1000.0 / RATE,
         )
       }
+      mapOf("segments" to segments, "end" to decoded.reachedEnd)
     }
 
     /** Borra los WAV temporales de transcripciones anteriores. */
@@ -102,7 +107,9 @@ private class Resampler(private var inRate: Int) {
   }
 }
 
-private fun decodeToMono16k(url: String, maxSeconds: Double, progress: (Double) -> Unit): ShortArray {
+private class Decoded(val pcm: ShortArray, val startUs: Long, val reachedEnd: Boolean)
+
+private fun decodeToMono16k(url: String, startS: Double, lengthS: Double, progress: (Double) -> Unit): Decoded {
   val extractor = MediaExtractor()
   try {
     if (url.startsWith("file://")) extractor.setDataSource(url.removePrefix("file://"))
@@ -130,8 +137,12 @@ private fun decodeToMono16k(url: String, maxSeconds: Double, progress: (Double) 
 
   val mime = format.getString(MediaFormat.KEY_MIME)!!
   val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
-  val limitUs = (maxSeconds * 1_000_000).toLong()
-  val totalUs = if (durationUs > 0) min(durationUs, limitUs) else limitUs
+  val requestedStartUs = (startS * 1_000_000).toLong()
+  if (requestedStartUs > 0) extractor.seekTo(requestedStartUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+  val firstUs = max(0L, extractor.sampleTime)
+  val limitUs = requestedStartUs + (lengthS * 1_000_000).toLong()
+  val totalUs = limitUs - firstUs
+  var reachedEnd = false
 
   val codec = MediaCodec.createDecoderByType(mime)
   codec.configure(format, null, null, 0)
@@ -154,6 +165,7 @@ private fun decodeToMono16k(url: String, maxSeconds: Double, progress: (Double) 
           val buf = codec.getInputBuffer(inIdx)!!
           val n = extractor.readSampleData(buf, 0)
           if (n < 0 || extractor.sampleTime > limitUs) {
+            if (n < 0) reachedEnd = true
             codec.queueInputBuffer(inIdx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
             inputDone = true
           } else {
@@ -192,7 +204,7 @@ private fun decodeToMono16k(url: String, maxSeconds: Double, progress: (Double) 
         }
         codec.releaseOutputBuffer(outIdx, false)
         if (totalUs > 0) {
-          val pct = (min(1.0, info.presentationTimeUs.toDouble() / totalUs) * 100).toInt()
+          val pct = (min(1.0, max(0L, info.presentationTimeUs - firstUs).toDouble() / totalUs) * 100).toInt()
           if (pct != lastReported && pct % 5 == 0) {
             lastReported = pct
             progress(pct / 100.0)
@@ -206,7 +218,8 @@ private fun decodeToMono16k(url: String, maxSeconds: Double, progress: (Double) 
     codec.release()
     extractor.release()
   }
-  return out.toArray()
+  if (durationUs in 1..limitUs) reachedEnd = true
+  return Decoded(out.toArray(), firstUs, reachedEnd)
 }
 
 /** Frases según la energía: voz por encima del ruido de fondo, cortes en silencios. */

@@ -7,8 +7,9 @@ import { parseSubtitles, type TimedLine } from './subtitles';
 
 /**
  * Texto con tiempos de un video de Commons: sus subtítulos japoneses si existen o, si no,
- * la transcripción de su propio audio (convertido en el teléfono y reconocido por frases).
- * Se guarda en el almacenamiento clave-valor (expo-sqlite/kv-store), no en la base principal.
+ * la transcripción de su propio audio, por tramos (convertido en el teléfono y reconocido
+ * frase a frase). Se guarda en el almacenamiento clave-valor (expo-sqlite/kv-store) a medida
+ * que avanza, para retomar donde se quedó.
  */
 
 export type TranscriptSource = 'subtitles' | 'speech';
@@ -16,17 +17,22 @@ export type TranscriptSource = 'subtitles' | 'speech';
 export interface Transcript {
   source: TranscriptSource;
   lines: TimedLine[];
+  /** false mientras falte transcribir parte del video. */
+  complete: boolean;
+  /** Segundo desde el que continuar si no está completo. */
+  nextFromS?: number;
 }
 
-/** Límite de duración que se transcribe (memoria y tiempo razonables). */
-export const MAX_TRANSCRIBE_S = 15 * 60;
+/** Tramo que se convierte de una vez: corto para que el texto aparezca enseguida. */
+export const CHUNK_S = 30;
 const key = (name: string) => `transcript:${name}`;
 
 export async function cachedTranscript(name: string): Promise<Transcript | null> {
   const raw = await Storage.getItemAsync(key(name));
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as Transcript;
+    const t = JSON.parse(raw) as Transcript;
+    return { ...t, complete: t.complete ?? true };
   } catch {
     return null;
   }
@@ -40,7 +46,7 @@ async function save(name: string, t: Transcript): Promise<Transcript> {
 export async function loadSubtitles(v: CommonsVideo): Promise<Transcript | null> {
   const raw = await fetchSubtitleText(v.name);
   const lines = raw ? parseSubtitles(raw) : [];
-  return lines.length ? save(v.name, { source: 'subtitles', lines }) : null;
+  return lines.length ? save(v.name, { source: 'subtitles', lines, complete: true }) : null;
 }
 
 /** ¿Este teléfono puede convertir y transcribir audio? (development build en Android). */
@@ -48,46 +54,61 @@ export function canTranscribeVideos(): boolean {
   return AudioSegmenter !== null && canTranscribe();
 }
 
-export type TranscribeStage = 'decode' | 'recognize';
-
 export class TranscribeVideoError extends Error {
   constructor(public readonly reason: 'unavailable' | 'noAudio' | 'nothing' | 'unsupported' | 'failed') {
     super(reason);
   }
 }
 
-/** Convierte el audio a frases WAV y las transcribe una por una. */
+/**
+ * Transcribe el video por tramos desde `fromS` (o desde donde se quedó), avisando con cada frase
+ * nueva. La última frase de un tramo puede estar cortada: se descarta y el siguiente tramo
+ * empieza en ella.
+ */
 export async function transcribeVideo(
   v: CommonsVideo,
-  onProgress: (stage: TranscribeStage, progress: number, partial: TimedLine[]) => void,
+  previous: TimedLine[],
+  fromS: number,
+  onUpdate: (lines: TimedLine[], doneUntilS: number) => void,
   isCancelled: () => boolean,
 ): Promise<Transcript> {
-  if (!AudioSegmenter || !canTranscribe()) throw new TranscribeVideoError('unavailable');
-  const sub = AudioSegmenter.addListener('onProgress', (e) => onProgress('decode', e.progress, []));
-  let segments;
-  try {
-    onProgress('decode', 0, []);
-    segments = await AudioSegmenter.segment(v.audioUrl, MAX_TRANSCRIBE_S);
-  } catch (e) {
-    throw new TranscribeVideoError(String(e).includes('NO_AUDIO') ? 'noAudio' : 'failed');
-  } finally {
-    sub.remove();
-  }
-  const lines: TimedLine[] = [];
-  for (let i = 0; i < segments.length; i++) {
-    if (isCancelled()) throw new TranscribeVideoError('failed');
-    const s = segments[i];
-    const res = await transcribeFile(s.uri);
-    if ('error' in res) {
-      if (res.error === 'audio-capture' || res.error === 'unavailable') throw new TranscribeVideoError('unsupported');
-    } else if (res.text) {
-      lines.push({ startS: s.startMs / 1000, endS: s.endMs / 1000, text: res.text });
+  const seg = AudioSegmenter;
+  if (!seg || !canTranscribe()) throw new TranscribeVideoError('unavailable');
+  const lines = [...previous];
+  let from = fromS;
+  let end = false;
+  while (!end) {
+    if (isCancelled()) return save(v.name, { source: 'speech', lines, complete: false, nextFromS: from });
+    let res;
+    try {
+      res = await seg.segmentRange(v.audioUrl, from, CHUNK_S);
+    } catch (e) {
+      throw new TranscribeVideoError(String(e).includes('NO_AUDIO') ? 'noAudio' : 'failed');
     }
-    onProgress('recognize', (i + 1) / segments.length, [...lines]);
+    end = res.end;
+    const segments = [...res.segments];
+    let next = from + CHUNK_S;
+    if (!end && segments.length > 1) {
+      const cut = segments.pop()!;
+      next = Math.max(from + 1, cut.startMs / 1000);
+    }
+    for (const s of segments) {
+      if (isCancelled()) return save(v.name, { source: 'speech', lines, complete: false, nextFromS: s.startMs / 1000 });
+      const r = await transcribeFile(s.uri);
+      if ('error' in r) {
+        if (r.error === 'audio-capture' || r.error === 'unavailable') throw new TranscribeVideoError('unsupported');
+      } else if (r.text) {
+        lines.push({ startS: s.startMs / 1000, endS: s.endMs / 1000, text: r.text });
+        onUpdate([...lines], s.endMs / 1000);
+      }
+    }
+    from = next;
+    onUpdate([...lines], from);
+    await save(v.name, { source: 'speech', lines, complete: end, nextFromS: from });
+    void seg.clearCache().catch(() => {});
   }
-  void AudioSegmenter.clearCache().catch(() => {});
   if (lines.length === 0) throw new TranscribeVideoError('nothing');
-  return save(v.name, { source: 'speech', lines });
+  return { source: 'speech', lines, complete: true };
 }
 
 /** Borra todas las transcripciones guardadas ("Borrar todos mis datos"). */

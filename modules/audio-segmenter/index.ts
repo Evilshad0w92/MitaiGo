@@ -8,7 +8,8 @@ export interface AudioSegment {
 }
 
 interface AudioSegmenterNative {
-  segment(url: string, maxSeconds: number): Promise<AudioSegment[]>;
+  /** Frases de [startS, startS + lengthS] y si se llegó al final del audio. */
+  segmentRange(url: string, startS: number, lengthS: number): Promise<{ segments: AudioSegment[]; end: boolean }>;
   clearCache(): Promise<boolean>;
   addListener(event: 'onProgress', listener: (e: { progress: number }) => void): { remove: () => void };
 }

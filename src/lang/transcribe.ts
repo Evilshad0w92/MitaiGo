@@ -284,6 +284,7 @@ export async function transcribeFile(uri: string): Promise<{ text: string } | { 
       else resolve({ error: lastError });
     }
     try {
+      markRecognizerStart();
       m.start(
         startOptions(plan, {
           interimResults: false,

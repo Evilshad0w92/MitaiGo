@@ -19,15 +19,14 @@ import { formatClock } from '../../study/clip';
 import { PracticePanel } from '../../study/PracticePanel';
 import { findVideo, hasSubtitles } from '../../read/selected';
 import { lineAt, type TimedLine } from '../../read/subtitles';
+import { onRecognizerStart } from '../../lang/transcribe';
 import {
   cachedTranscript,
   canTranscribeVideos,
   loadSubtitles,
-  MAX_TRANSCRIBE_S,
   transcribeVideo,
   TranscribeVideoError,
   type Transcript,
-  type TranscribeStage,
 } from '../../read/transcript';
 import { WebVideo, type WebVideoHandle } from '../../read/WebVideo';
 import { Button } from '../../ui/components';
@@ -38,8 +37,8 @@ const SPEEDS = [1, 0.75, 0.5] as const;
 type Status =
   | { kind: 'loading' }
   | { kind: 'ready'; transcript: Transcript }
-  | { kind: 'idle' }
-  | { kind: 'working'; stage: TranscribeStage; progress: number; lines: TimedLine[] }
+  | { kind: 'unavailable' }
+  | { kind: 'working'; doneUntilS: number; lines: TimedLine[] }
   | { kind: 'error'; reason: string };
 
 /** Video de Commons con su texto sincronizado, práctica por frase y pausas para practicar. */
@@ -62,25 +61,52 @@ export default function ReadVideo() {
   const drill = useRef<DrillTracker>({ linesSinceLast: 0, lastAt: 0 });
   const prevIdx = useRef(-1);
   const cancelled = useRef(false);
+  const [attempt, setAttempt] = useState(0);
+  // El reconocedor pide el foco de audio y el video se pausa: si pasa justo al empezar, se reanuda.
+  const recognizerAt = useRef(0);
+  useEffect(
+    () =>
+      onRecognizerStart(() => {
+        recognizerAt.current = Date.now();
+      }),
+    [],
+  );
 
   const lines = status.kind === 'ready' ? status.transcript.lines : status.kind === 'working' ? status.lines : [];
 
+  // Al abrir el video: subtítulos si existen; si no, se transcribe solo, por tramos, mientras lo ves.
   useEffect(() => {
     if (!video) return;
     cancelled.current = false;
     (async () => {
       const cached = await cachedTranscript(video.name);
-      if (cached) return setStatus({ kind: 'ready', transcript: cached });
-      if (hasSubtitles(video.name)) {
+      if (cached?.complete) return setStatus({ kind: 'ready', transcript: cached });
+      if (!cached && hasSubtitles(video.name)) {
         const subs = await loadSubtitles(video).catch(() => null);
         if (subs) return setStatus({ kind: 'ready', transcript: subs });
       }
-      setStatus({ kind: 'idle' });
+      if (!canTranscribeVideos()) return setStatus({ kind: 'unavailable' });
+      const previous = cached?.lines ?? [];
+      const from = cached?.nextFromS ?? 0;
+      setStatus({ kind: 'working', doneUntilS: from, lines: previous });
+      try {
+        const tr = await transcribeVideo(
+          video,
+          previous,
+          from,
+          (ls, doneUntilS) => !cancelled.current && setStatus({ kind: 'working', doneUntilS, lines: ls }),
+          () => cancelled.current,
+        );
+        if (!cancelled.current) setStatus({ kind: 'ready', transcript: tr });
+      } catch (e) {
+        if (!cancelled.current)
+          setStatus({ kind: 'error', reason: e instanceof TranscribeVideoError ? e.reason : 'failed' });
+      }
     })();
     return () => {
       cancelled.current = true;
     };
-  }, [video]);
+  }, [video, attempt]);
 
   if (!video) {
     return (
@@ -89,22 +115,6 @@ export default function ReadVideo() {
       </View>
     );
   }
-
-  const transcribe = async () => {
-    setStatus({ kind: 'working', stage: 'decode', progress: 0, lines: [] });
-    try {
-      const tr = await transcribeVideo(
-        video,
-        (stage, progress, partial) =>
-          !cancelled.current && setStatus({ kind: 'working', stage, progress, lines: partial }),
-        () => cancelled.current,
-      );
-      if (!cancelled.current) setStatus({ kind: 'ready', transcript: tr });
-    } catch (e) {
-      const reason = e instanceof TranscribeVideoError ? e.reason : 'failed';
-      if (!cancelled.current) setStatus({ kind: 'error', reason });
-    }
-  };
 
   const playLine = (i: number) => player.current?.playSegment(lines[i].startS, lines[i].endS) ?? Promise.resolve();
 
@@ -166,28 +176,21 @@ export default function ReadVideo() {
         {t('read.attribution', { author: video.author, license: video.license })}
       </Text>
       {status.kind === 'loading' && <ActivityIndicator color={theme.primary} />}
-      {status.kind === 'idle' &&
-        (canTranscribeVideos() ? (
-          <View style={styles.gap}>
-            <Text style={[styles.info, { color: theme.text }]}>
-              {video.durationS > MAX_TRANSCRIBE_S ? t('read.tooLong') : t('read.noSubtitles')}
-            </Text>
-            <Button label={t('read.transcribe')} onPress={() => void transcribe()} />
-          </View>
-        ) : (
-          <Text style={[styles.info, { color: theme.text }]}>{t('read.cannotTranscribe')}</Text>
-        ))}
+      {status.kind === 'unavailable' && (
+        <Text style={[styles.info, { color: theme.text }]}>{t('read.cannotTranscribe')}</Text>
+      )}
       {status.kind === 'working' && (
         <Text style={[styles.info, { color: theme.primary }]}>
-          {status.stage === 'decode'
-            ? t('read.decoding', { pct: Math.round(status.progress * 100) })
-            : t('read.recognizing', { pct: Math.round(status.progress * 100) })}
+          {t('read.transcribing', {
+            done: formatClock(Math.min(status.doneUntilS, video.durationS) * 1000),
+            total: formatClock(video.durationS * 1000),
+          })}
         </Text>
       )}
       {status.kind === 'error' && (
         <View style={styles.gap}>
           <Text style={[styles.info, { color: theme.danger }]}>{t(`read.transcribeError.${status.reason}`)}</Text>
-          <Button label={t('feed.retry')} onPress={() => void transcribe()} />
+          <Button label={t('feed.retry')} onPress={() => setAttempt((a) => a + 1)} />
         </View>
       )}
     </View>
@@ -203,6 +206,12 @@ export default function ReadVideo() {
         width={width}
         height={height}
         onTime={onTime}
+        onPlayingChange={(playing) => {
+          if (!playing && Date.now() - recognizerAt.current < 2000) {
+            recognizerAt.current = 0;
+            setTimeout(() => player.current?.play(), 150);
+          }
+        }}
       />
       {practice !== null && lines[practice] ? (
         <FlatList
