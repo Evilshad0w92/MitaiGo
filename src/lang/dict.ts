@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { isRomaji, toHiragana, toKatakana, toRomaji } from 'wanakana';
 
 import type { UiLanguage } from '../settings/model';
+import { candidateForms, segment, type Token } from './segment';
 
 /** Búsqueda en JMdict (lógica pura sobre la base del diccionario; ver openDict.ts). */
 
@@ -78,4 +79,54 @@ export function romaji(kana: string | null | undefined): string {
 export function normalizeReading(input: string): string {
   const s = input.trim();
   return s && isRomaji(s) ? toHiragana(s) : s;
+}
+
+const CHUNK = 500;
+
+async function inChunks<T>(items: string[], run: (chunk: string[]) => Promise<T[]>): Promise<T[]> {
+  const out: T[] = [];
+  for (let i = 0; i < items.length; i += CHUNK) out.push(...(await run(items.slice(i, i + CHUNK))));
+  return out;
+}
+
+/** Entrada más común para cada forma exacta dada. */
+export async function entriesByForm(
+  db: SQLiteDatabase,
+  forms: string[],
+  lang: UiLanguage,
+): Promise<Map<string, DictEntry>> {
+  const rows = await inChunks(forms, (chunk) =>
+    db.getAllAsync<Row & { form: string }>(
+      `SELECT f.form, e.id, e.kanji, e.kana, e.common, e.en, e.es
+       FROM forms f JOIN entries e ON e.id = f.entry_id
+       WHERE f.form IN (${chunk.map(() => '?').join(', ')})
+       ORDER BY e.common DESC, f.rank`,
+      ...chunk,
+    ),
+  );
+  const map = new Map<string, DictEntry>();
+  for (const r of rows) {
+    if (map.has(r.form)) continue;
+    map.set(r.form, { id: r.id, kanji: r.kanji, kana: r.kana, common: r.common === 1, meaning: pickMeaning(r, lang) });
+  }
+  return map;
+}
+
+export interface SentenceToken extends Token {
+  entry: DictEntry | null;
+}
+
+/** Separa la frase en palabras y adjunta su entrada del diccionario. */
+export async function segmentSentence(
+  db: SQLiteDatabase,
+  sentence: string,
+  lang: UiLanguage,
+): Promise<SentenceToken[]> {
+  const text = sentence.trim();
+  if (!text) return [];
+  const entries = await entriesByForm(db, candidateForms(text), lang);
+  return segment(text, (f) => entries.has(f)).map((t) => ({
+    ...t,
+    entry: t.base ? (entries.get(t.base) ?? null) : null,
+  }));
 }

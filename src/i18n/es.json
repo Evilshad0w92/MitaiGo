@@ -94,7 +94,17 @@
     "reading": "Lectura en kana",
     "meaning": "Significado",
     "optionalHint": "Todo es opcional: también puedes guardar solo el audio.",
-    "termDict": "Palabra o frase que oíste (kanji, kana o romaji)"
+    "termDict": "Palabra o frase que oíste (kanji, kana o romaji)",
+    "listening": "👂 Escuchando el momento… Sube el volumen y no uses audífonos.",
+    "tapWord": "Toca la palabra que quieres aprender.",
+    "listenAgain": "🔁 Escuchar otra vez",
+    "editByHand": "✏️ Escribir a mano",
+    "transcribeError": {
+      "unavailable": "El reconocimiento de voz no está disponible en este teléfono.",
+      "denied": "Sin permiso para el micrófono o el reconocimiento de voz.",
+      "nothing": "No se entendió nada. Sube el volumen y prueba otra vez.",
+      "failed": "No se pudo transcribir. Revisa la conexión o prueba otra vez."
+    }
   },
   "review": {
     "counter": "Quedan {{left}} · Repasadas hoy: {{done}}",

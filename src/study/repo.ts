@@ -13,6 +13,8 @@ export interface MomentInput {
   term: string;
   reading: string;
   meaning: string;
+  /** Frase transcrita del momento (opcional). */
+  sentence?: string;
 }
 
 const clean = (s: string) => (s.trim() === '' ? null : s.trim());
@@ -22,10 +24,11 @@ export async function saveMoment(db: SQLiteDatabase, m: MomentInput, now: number
   let momentId = 0;
   await db.withTransactionAsync(async () => {
     const res = await db.runAsync(
-      'INSERT INTO moments (video_id, start_ms, end_ms, sentence, created_at) VALUES (?, ?, ?, NULL, ?)',
+      'INSERT INTO moments (video_id, start_ms, end_ms, sentence, created_at) VALUES (?, ?, ?, ?, ?)',
       m.video.id,
       Math.round(m.clip.startMs),
       Math.round(m.clip.endMs),
+      clean(m.sentence ?? ''),
       now,
     );
     momentId = Number(res.lastInsertRowId);
@@ -57,6 +60,7 @@ export interface ReviewItem {
   term: string | null;
   reading: string | null;
   meaning: string | null;
+  sentence: string | null;
   fsrs: string;
   due: number;
 }
@@ -73,6 +77,7 @@ interface ReviewRow {
   term: string | null;
   reading: string | null;
   meaning: string | null;
+  sentence: string | null;
   fsrs: string;
   due: number;
 }
@@ -102,7 +107,7 @@ export async function loadReviewQueue(db: SQLiteDatabase, now: number, cap: numb
   );
   const rows = await db.getAllAsync<ReviewRow>(
     `SELECT c.id AS card_id, m.id AS moment_id, m.video_id, v.title, ch.title AS channel_title, v.playable,
-            m.start_ms, m.end_ms, c.term, c.reading, c.meaning, c.fsrs, c.due
+            m.start_ms, m.end_ms, m.sentence, c.term, c.reading, c.meaning, c.fsrs, c.due
      FROM cards c
      JOIN moments m ON m.id = c.moment_id
      LEFT JOIN videos v ON v.id = m.video_id
@@ -130,6 +135,7 @@ export async function loadReviewQueue(db: SQLiteDatabase, now: number, cap: numb
       term: r.term,
       reading: r.reading,
       meaning: r.meaning,
+      sentence: r.sentence,
       fsrs: r.fsrs,
       due: r.due,
     });

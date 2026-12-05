@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { romaji } from '../lang/dict';
+import { SentenceView } from '../lang/SentenceView';
+import { useSettings } from '../settings/SettingsProvider';
 import { Button } from '../ui/components';
 import { MIN_TOUCH, useTheme } from '../ui/theme';
 import { Player } from '../youtube/Player';
@@ -28,6 +30,7 @@ interface Props {
 export function ReviewCard({ item, width, left, doneToday, onDone }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { settings } = useSettings();
   const db = useSQLiteContext();
   const clip = useMemo(() => ({ startMs: item.startMs, endMs: item.endMs }), [item.startMs, item.endMs]);
   const {
@@ -127,6 +130,9 @@ export function ReviewCard({ item, width, left, doneToday, onDone }: Props) {
         ) : (
           <>
             <View style={[styles.answer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              {item.sentence && (
+                <SentenceView sentence={item.sentence} lang={settings.nativeLang} highlight={item.term} />
+              )}
               {hasText ? (
                 <>
                   {item.reading && item.reading !== item.term && (
@@ -139,7 +145,7 @@ export function ReviewCard({ item, width, left, doneToday, onDone }: Props) {
                   {item.meaning && <Text style={[styles.meaning, { color: theme.text }]}>{item.meaning}</Text>}
                 </>
               ) : (
-                <Text style={[styles.meaning, { color: theme.muted }]}>{t('review.noText')}</Text>
+                !item.sentence && <Text style={[styles.meaning, { color: theme.muted }]}>{t('review.noText')}</Text>
               )}
               <Text style={[styles.source, { color: theme.muted }]} numberOfLines={2}>
                 {item.title}

@@ -49,7 +49,19 @@
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }
-      ]
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "MitaiGo usa el micrófono para grabar tu voz en el shadowing y para transcribir la frase del video que guardas.",
+          "speechRecognitionPermission": "MitaiGo usa el reconocimiento de voz para transcribir la frase en japonés del momento que guardas.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as"
+          ]
+        }
+      ],
+      "expo-asset"
     ],
     "scheme": "mitaigo",
     "experiments": {

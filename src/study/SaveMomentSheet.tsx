@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { normalizeReading, romaji, type DictEntry } from '../lang/dict';
 import { useDictLookup } from '../lang/useDictLookup';
+import { useTranscription } from '../lang/useTranscription';
 import { useSettings } from '../settings/SettingsProvider';
 import { Button } from '../ui/components';
 import { MIN_TOUCH, useTheme } from '../ui/theme';
@@ -25,6 +26,7 @@ export interface MomentDraft {
   term: string;
   reading: string;
   meaning: string;
+  sentence: string;
 }
 
 interface Props {
@@ -51,6 +53,12 @@ export function SaveMomentSheet({ initialClip, durationS, onPreview, onCancel, o
   const [picked, setPicked] = useState<string | null>(null);
   const { settings } = useSettings();
   const suggestions = useDictLookup(picked === term ? '' : term, settings.nativeLang);
+
+  const tr = useTranscription(clip, onPreview, settings.nativeLang);
+  // Con transcripción no hace falta escribir: los campos quedan ocultos salvo que los pidas.
+  const [manual, setManual] = useState(false);
+  const showFields = manual || !tr.available;
+  const sentence = tr.state.phase === 'done' ? tr.state.sentence : '';
 
   const pick = (e: DictEntry) => {
     const word = e.kanji ?? e.kana;
@@ -99,64 +107,146 @@ export function SaveMomentSheet({ initialClip, durationS, onPreview, onCancel, o
             </View>
             <Text style={[styles.hint, { color: theme.muted }]}>{t('moment.adjustHint')}</Text>
 
-            <TextInput
-              style={input}
-              value={term}
-              onChangeText={setTerm}
-              placeholder={t('moment.termDict')}
-              placeholderTextColor={theme.muted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="next"
-            />
-            {suggestions.length > 0 && (
-              <View style={[styles.suggestions, { borderColor: theme.border }]}>
-                {suggestions.map((e) => (
-                  <Pressable
-                    key={e.id}
-                    accessibilityRole="button"
-                    onPress={() => pick(e)}
-                    style={[styles.suggestion, { borderBottomColor: theme.border }]}
-                  >
-                    <Text style={[styles.sugWord, { color: theme.text }]}>
-                      {e.kanji ?? e.kana}
-                      {e.kanji ? <Text style={[styles.sugKana, { color: theme.muted }]}>{`  ${e.kana}`}</Text> : null}
-                    </Text>
-                    <Text style={[styles.sugMeaning, { color: theme.muted }]} numberOfLines={1}>
-                      {e.meaning}
-                    </Text>
-                  </Pressable>
-                ))}
+            {tr.available && (
+              <View style={[styles.transcript, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                {tr.state.phase === 'listening' && (
+                  <>
+                    <Text style={[styles.hint, { color: theme.primary }]}>{t('moment.listening')}</Text>
+                    {tr.state.partial !== '' && (
+                      <Text style={[styles.sentence, { color: theme.text }]}>{tr.state.partial}</Text>
+                    )}
+                  </>
+                )}
+                {tr.state.phase === 'done' && (
+                  <>
+                    <View style={styles.tokens}>
+                      {tr.state.tokens.map((tok, i) =>
+                        tok.entry ? (
+                          <Pressable
+                            key={i}
+                            accessibilityRole="button"
+                            onPress={() => pick(tok.entry!)}
+                            style={[
+                              styles.token,
+                              {
+                                borderColor:
+                                  picked === (tok.entry.kanji ?? tok.entry.kana) ? theme.primary : theme.border,
+                                backgroundColor:
+                                  picked === (tok.entry.kanji ?? tok.entry.kana) ? theme.primary : theme.bg,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.tokenText,
+                                {
+                                  color: picked === (tok.entry.kanji ?? tok.entry.kana) ? theme.onPrimary : theme.text,
+                                },
+                              ]}
+                            >
+                              {tok.surface}
+                            </Text>
+                          </Pressable>
+                        ) : (
+                          <Text key={i} style={[styles.tokenPlain, { color: theme.muted }]}>
+                            {tok.surface}
+                          </Text>
+                        ),
+                      )}
+                    </View>
+                    <Text style={[styles.hint, { color: theme.muted }]}>{t('moment.tapWord')}</Text>
+                  </>
+                )}
+                {tr.state.phase === 'error' && (
+                  <Text style={[styles.hint, { color: theme.danger }]}>
+                    {t(`moment.transcribeError.${tr.state.error}`)}
+                  </Text>
+                )}
+                {picked && !manual && (
+                  <Text style={[styles.pickedLine, { color: theme.text }]}>
+                    {term}
+                    {reading && reading !== term ? `（${reading}）` : ''} — {meaning}
+                  </Text>
+                )}
+                <View style={styles.row}>
+                  {tr.state.phase !== 'listening' && (
+                    <Pressable onPress={() => void tr.retry()} style={styles.linkBtn} accessibilityRole="button">
+                      <Text style={[styles.link, { color: theme.primary }]}>{t('moment.listenAgain')}</Text>
+                    </Pressable>
+                  )}
+                  {!manual && (
+                    <Pressable onPress={() => setManual(true)} style={styles.linkBtn} accessibilityRole="button">
+                      <Text style={[styles.link, { color: theme.primary }]}>{t('moment.editByHand')}</Text>
+                    </Pressable>
+                  )}
+                </View>
               </View>
             )}
-            <TextInput
-              style={input}
-              value={reading}
-              onChangeText={setReading}
-              onBlur={() => setReading((r) => normalizeReading(r))}
-              placeholder={t('moment.reading')}
-              placeholderTextColor={theme.muted}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {reading.trim() !== '' && (
-              <Text style={[styles.hint, { color: theme.muted }]}>{romaji(normalizeReading(reading))}</Text>
+
+            {showFields && (
+              <>
+                <TextInput
+                  style={input}
+                  value={term}
+                  onChangeText={setTerm}
+                  placeholder={t('moment.termDict')}
+                  placeholderTextColor={theme.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="next"
+                />
+                {suggestions.length > 0 && (
+                  <View style={[styles.suggestions, { borderColor: theme.border }]}>
+                    {suggestions.map((e) => (
+                      <Pressable
+                        key={e.id}
+                        accessibilityRole="button"
+                        onPress={() => pick(e)}
+                        style={[styles.suggestion, { borderBottomColor: theme.border }]}
+                      >
+                        <Text style={[styles.sugWord, { color: theme.text }]}>
+                          {e.kanji ?? e.kana}
+                          {e.kanji ? (
+                            <Text style={[styles.sugKana, { color: theme.muted }]}>{`  ${e.kana}`}</Text>
+                          ) : null}
+                        </Text>
+                        <Text style={[styles.sugMeaning, { color: theme.muted }]} numberOfLines={1}>
+                          {e.meaning}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+                <TextInput
+                  style={input}
+                  value={reading}
+                  onChangeText={setReading}
+                  onBlur={() => setReading((r) => normalizeReading(r))}
+                  placeholder={t('moment.reading')}
+                  placeholderTextColor={theme.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                {reading.trim() !== '' && (
+                  <Text style={[styles.hint, { color: theme.muted }]}>{romaji(normalizeReading(reading))}</Text>
+                )}
+                <TextInput
+                  style={input}
+                  value={meaning}
+                  onChangeText={setMeaning}
+                  placeholder={t('moment.meaning')}
+                  placeholderTextColor={theme.muted}
+                />
+                <Text style={[styles.hint, { color: theme.muted }]}>{t('moment.optionalHint')}</Text>
+              </>
             )}
-            <TextInput
-              style={input}
-              value={meaning}
-              onChangeText={setMeaning}
-              placeholder={t('moment.meaning')}
-              placeholderTextColor={theme.muted}
-            />
-            <Text style={[styles.hint, { color: theme.muted }]}>{t('moment.optionalHint')}</Text>
 
             <View style={styles.actions}>
               <View style={styles.flex}>
                 <Button label={t('moment.cancel')} variant="secondary" onPress={onCancel} />
               </View>
               <View style={styles.flex}>
-                <Button label={t('moment.save')} onPress={() => onSave({ clip, term, reading, meaning })} />
+                <Button label={t('moment.save')} onPress={() => onSave({ clip, term, reading, meaning, sentence })} />
               </View>
             </View>
           </ScrollView>
@@ -219,4 +309,13 @@ const styles = StyleSheet.create({
   sugKana: { fontSize: 14, fontWeight: '400' },
   sugMeaning: { fontSize: 13 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 6 },
+  transcript: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
+  sentence: { fontSize: 18, lineHeight: 26 },
+  tokens: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
+  token: { minHeight: 40, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, justifyContent: 'center' },
+  tokenText: { fontSize: 20 },
+  tokenPlain: { fontSize: 20 },
+  pickedLine: { fontSize: 16, fontWeight: '600' },
+  linkBtn: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingRight: 16 },
+  link: { fontSize: 15, fontWeight: '600' },
 });

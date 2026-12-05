@@ -94,7 +94,17 @@
     "reading": "Reading in kana",
     "meaning": "Meaning",
     "optionalHint": "Everything is optional: you can save just the audio.",
-    "termDict": "Word or phrase you heard (kanji, kana or romaji)"
+    "termDict": "Word or phrase you heard (kanji, kana or romaji)",
+    "listening": "👂 Listening to the moment… Turn the volume up and don't use headphones.",
+    "tapWord": "Tap the word you want to learn.",
+    "listenAgain": "🔁 Listen again",
+    "editByHand": "✏️ Type it myself",
+    "transcribeError": {
+      "unavailable": "Speech recognition isn't available on this phone.",
+      "denied": "No permission for the microphone or speech recognition.",
+      "nothing": "Nothing was understood. Turn the volume up and try again.",
+      "failed": "Couldn't transcribe. Check your connection or try again."
+    }
   },
   "review": {
     "counter": "{{left}} left · Reviewed today: {{done}}",

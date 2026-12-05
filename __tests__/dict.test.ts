@@ -5,7 +5,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { lookup, normalizeReading, pickMeaning, queryForms, romaji } from '../src/lang/dict';
+import { lookup, normalizeReading, pickMeaning, queryForms, romaji, segmentSentence } from '../src/lang/dict';
+import { deinflect, tokenReading } from '../src/lang/segment';
 
 function open(): SQLiteDatabase {
   const db = new DatabaseSync('assets/dict/jmdict.db');
@@ -61,5 +62,49 @@ describe('utilidades de kana', () => {
     expect(romaji('たべる')).toBe('taberu');
     expect(normalizeReading('taberu')).toBe('たべる');
     expect(normalizeReading('食べる')).toBe('食べる');
+  });
+});
+
+describe('separar frases en palabras', () => {
+  const db = open();
+  const words = async (s: string) =>
+    (await segmentSentence(db, s, 'es')).map((t) =>
+      t.entry ? `${t.surface}→${t.entry.kanji ?? t.entry.kana}` : t.surface,
+    );
+
+  it('separa una frase sencilla y encuentra la forma de diccionario', async () => {
+    const w = await words('私はりんごを食べた');
+    expect(w).toContain('食べた→食べる');
+    expect(w[0]).toBe('私→私');
+  });
+
+  it('entiende formas corteses y negativas', async () => {
+    expect(await words('学校に行きます')).toContain('行きます→行く');
+    expect(await words('全然わからない')).toEqual(expect.arrayContaining([expect.stringMatching(/^わからない→/)]));
+  });
+
+  it('los signos quedan como texto suelto', async () => {
+    const t = await segmentSentence(db, 'すごい！', 'es');
+    expect(t.map((x) => x.surface)).toEqual(['すごい', '！']);
+    expect(t[1].entry).toBeNull();
+  });
+});
+
+describe('deinflexión', () => {
+  it('propone la forma de diccionario', () => {
+    expect(deinflect('食べました')).toContain('食べる');
+    expect(deinflect('書いて')).toContain('書く');
+    expect(deinflect('読んだ')).toContain('読む');
+    expect(deinflect('高かった')).toContain('高い');
+    expect(deinflect('しない')).toContain('する');
+  });
+});
+
+describe('lectura de palabras conjugadas', () => {
+  it('ajusta la lectura a la forma que aparece', () => {
+    expect(tokenReading('食べた', '食べる', 'たべる')).toBe('たべた');
+    expect(tokenReading('行きます', '行く', 'いく')).toBe('いきます');
+    expect(tokenReading('学校', '学校', 'がっこう')).toBe('がっこう');
+    expect(tokenReading('すごい', 'すごい', 'すごい')).toBeNull();
   });
 });
