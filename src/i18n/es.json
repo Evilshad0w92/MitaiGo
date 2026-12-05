@@ -173,5 +173,13 @@
       "denied": "Sin permiso para el micrófono.",
       "nothing": "No te oí. Mantén pulsado mientras hablas."
     }
+  },
+  "drill": {
+    "toggle": "Pausar para practicar",
+    "prompt": "🎯 Practica esta frase para seguir: escúchala y mantén pulsado para decirla.",
+    "tryAgain": "Llevas {{score}}%. Necesitas 60% para seguir. ¡Otra vez!",
+    "passed": "¡Lo lograste ({{score}}%)! Puedes seguir.",
+    "continue": "Seguir con el video ▶",
+    "skip": "Seguir de todos modos ▶"
   }
 }

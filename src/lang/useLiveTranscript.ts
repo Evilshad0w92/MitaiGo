@@ -26,17 +26,22 @@ export function useLiveTranscript({
   enabled,
   playing,
   getTime,
+  onLine,
 }: {
   enabled: boolean;
   playing: boolean;
   getTime: () => Promise<number | undefined>;
+  /** Se llama con cada frase nueva terminada. */
+  onLine?: (l: LiveLine) => void;
 }) {
   const [lines, setLines] = useState<LiveLine[]>([]);
   const [partial, setPartial] = useState('');
   const [status, setStatus] = useState<LiveStatus>('off');
   const getTimeRef = useRef(getTime);
+  const onLineRef = useRef(onLine);
   useEffect(() => {
     getTimeRef.current = getTime;
+    onLineRef.current = onLine;
   });
 
   const active = enabled && playing;
@@ -79,6 +84,7 @@ export function useLiveTranscript({
           utteranceStart = null;
           setPartial('');
           setLines((ls) => [...ls, line].slice(-MAX_LINES));
+          onLineRef.current?.(line);
         }),
         // El reconocedor se detiene solo de vez en cuando: se reinicia mientras siga activo.
         m.addListener('end', () => {

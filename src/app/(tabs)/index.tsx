@@ -32,6 +32,8 @@ export default function ForYou() {
   const [activeId, setActiveId] = useState<string | null>(null);
   // Texto en vivo: activado por defecto si el teléfono tiene reconocimiento de voz.
   const [live, setLive] = useState(() => canTranscribe());
+  // Pausa para practicar: activada por defecto junto con el texto en vivo.
+  const [drill, setDrill] = useState(true);
   const list = useRef<FlatList<FeedVideo>>(null);
   // Al cambiar de pestaña el video se detiene (el reproductor se desmonta).
   const [focused, setFocused] = useState(true);
@@ -101,6 +103,8 @@ export default function ForYou() {
             onSaveMoment={feed.saveMoment}
             live={live}
             onToggleLive={() => setLive((v) => !v)}
+            drill={drill}
+            onToggleDrill={() => setDrill((v) => !v)}
           />
         )}
         getItemLayout={(_, index) => ({ length: size.height, offset: size.height * index, index })}

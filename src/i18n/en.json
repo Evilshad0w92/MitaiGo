@@ -173,5 +173,13 @@
       "denied": "No microphone permission.",
       "nothing": "I didn't hear you. Hold while you speak."
     }
+  },
+  "drill": {
+    "toggle": "Pause to practice",
+    "prompt": "🎯 Practice this line to continue: listen, then hold to say it.",
+    "tryAgain": "Best so far {{score}}%. You need 60% to continue. Try again!",
+    "passed": "You did it ({{score}}%)! You can continue.",
+    "continue": "Continue the video ▶",
+    "skip": "Continue anyway ▶"
   }
 }

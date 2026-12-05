@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { canContinue, passed, recordAttempt, trackLine, type DrillTracker, type Gate } from '../lang/drill';
 import { TranscriptPanel } from '../lang/TranscriptPanel';
 import { useLiveTranscript, type LiveLine } from '../lang/useLiveTranscript';
 import { useSettings } from '../settings/SettingsProvider';
@@ -30,6 +31,9 @@ interface Props {
   /** Texto en vivo (reconocimiento de voz) activado. */
   live: boolean;
   onToggleLive: () => void;
+  /** Pausar en algunas frases y pedir practicarlas para seguir. */
+  drill: boolean;
+  onToggleDrill: () => void;
 }
 
 export function formatDuration(s: number | null): string {
@@ -74,6 +78,9 @@ export function FeedItem(p: Props) {
   const [draft, setDraft] = useState<{ clip: Clip; resumeS: number; sentence?: string } | null>(null);
   // Frase del texto en vivo que se está practicando.
   const [practice, setPractice] = useState<LiveLine | null>(null);
+  // Si la práctica es obligatoria para seguir (pausa automática), su progreso.
+  const [gate, setGate] = useState<Gate | null>(null);
+  const drill = useRef<DrillTracker>({ linesSinceLast: 0, lastAt: 0 });
   const [savedFlash, setSavedFlash] = useState(false);
 
   // Cronómetro de lo que realmente se reproduce (solo mientras está en "playing").
@@ -137,6 +144,12 @@ export function FeedItem(p: Props) {
     enabled: p.live && active && !draft && !practice,
     playing,
     getTime: async () => player.current?.getCurrentTime(),
+    onLine: (l) => {
+      if (trackLine(drill.current, l.text, p.drill && !practice && !draft)) {
+        setGate({ attempts: 0, best: 0 });
+        openPractice(l);
+      }
+    },
   });
   const lineClip = (l: LiveLine): Clip => ({ startMs: l.startS * 1000, endMs: l.endS * 1000 });
 
@@ -148,6 +161,7 @@ export function FeedItem(p: Props) {
   const closePractice = () => {
     if (practice) resumeAt(practice.endS);
     setPractice(null);
+    setGate(null);
   };
   const practiceIdx = practice ? live.lines.findIndex((l) => l.id === practice.id) : -1;
   const goPractice = (delta: number) => {
@@ -232,6 +246,7 @@ export function FeedItem(p: Props) {
           <Ctl label={p.captions ? '📖' : '🎧'} onPress={toggleCaptions} a11y={t('feed.modeHint')} />
           <Ctl label="⭐" onPress={startMoment} disabled={!active || !started} a11y={t('moment.save')} />
           <Ctl label="📝" onPress={p.onToggleLive} a11y={t('live.toggle')} selected={p.live} />
+          {p.live && <Ctl label="🎯" onPress={p.onToggleDrill} a11y={t('drill.toggle')} selected={p.drill} />}
           <Ctl label="⋯" onPress={more} a11y={t('feed.more')} />
         </View>
         {(savedFlash || !p.live) && (
@@ -242,15 +257,39 @@ export function FeedItem(p: Props) {
       </View>
       {active && practice && (
         <ScrollView style={styles.practice} contentContainerStyle={styles.practiceContent} nestedScrollEnabled>
+          {gate && (
+            <View style={[styles.gate, { borderColor: theme.primary }]}>
+              <Text style={[styles.gateText, { color: theme.text }]}>
+                {passed(gate)
+                  ? t('drill.passed', { score: gate.best })
+                  : gate.attempts === 0
+                    ? t('drill.prompt')
+                    : t('drill.tryAgain', { score: gate.best })}
+              </Text>
+            </View>
+          )}
           <PracticePanel
             key={practice.id}
             sentence={practice.text}
             playOriginal={() => playClip(lineClip(practice))}
-            onPrev={practiceIdx > 0 ? () => goPractice(-1) : undefined}
-            onNext={practiceIdx >= 0 && practiceIdx < live.lines.length - 1 ? () => goPractice(1) : undefined}
-            onClose={closePractice}
+            onPrev={!gate && practiceIdx > 0 ? () => goPractice(-1) : undefined}
+            onNext={!gate && practiceIdx >= 0 && practiceIdx < live.lines.length - 1 ? () => goPractice(1) : undefined}
+            onClose={gate ? undefined : closePractice}
             onSave={() => void saveLine(practice)}
+            onAttempt={(score) => setGate((g) => (g ? recordAttempt(g, score) : g))}
           />
+          {gate && (
+            <Pressable
+              accessibilityRole="button"
+              disabled={!canContinue(gate)}
+              onPress={closePractice}
+              style={[styles.continue, { backgroundColor: theme.primary, opacity: canContinue(gate) ? 1 : 0.35 }]}
+            >
+              <Text style={[styles.continueText, { color: theme.onPrimary }]}>
+                {passed(gate) ? t('drill.continue') : t('drill.skip')}
+              </Text>
+            </Pressable>
+          )}
         </ScrollView>
       )}
       {active && !practice && p.live && (
@@ -332,5 +371,9 @@ const styles = StyleSheet.create({
   ctlText: { fontSize: 15, fontWeight: '600' },
   hint: { fontSize: 13, marginTop: 6 },
   practice: { flex: 1 },
-  practiceContent: { paddingHorizontal: 12, paddingBottom: 16 },
+  practiceContent: { paddingHorizontal: 12, paddingBottom: 16, gap: 10 },
+  gate: { borderWidth: 2, borderRadius: 12, padding: 10 },
+  gateText: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
+  continue: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  continueText: { fontSize: 17, fontWeight: '700' },
 });

@@ -1,4 +1,5 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -15,6 +16,8 @@ interface Props {
   onNext?: () => void;
   onClose?: () => void;
   onSave?: () => void;
+  /** Se llama con la puntuación de cada intento. */
+  onAttempt?: (score: number) => void;
 }
 
 const LEVEL_COLOR = { excellent: '#34C38F', good: '#5FBF8F', close: '#F2A65A', again: '#E5484D' } as const;
@@ -23,7 +26,7 @@ const LEVEL_COLOR = { excellent: '#34C38F', good: '#5FBF8F', close: '#F2A65A', a
  * Práctica de una frase: escuchas el original, mantienes pulsado para decirla, ves tu
  * puntuación y comparas tu voz con el original.
  */
-export function PracticePanel({ sentence, playOriginal, onPrev, onNext, onClose, onSave }: Props) {
+export function PracticePanel({ sentence, playOriginal, onPrev, onNext, onClose, onSave, onAttempt }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { settings } = useSettings();
@@ -31,6 +34,13 @@ export function PracticePanel({ sentence, playOriginal, onPrev, onNext, onClose,
   const uri = speak.attempt?.uri ?? null;
   const mine = useAudioPlayer(uri ? { uri } : null);
   const mineStatus = useAudioPlayerStatus(mine);
+  const onAttemptRef = useRef(onAttempt);
+  useEffect(() => {
+    onAttemptRef.current = onAttempt;
+  });
+  useEffect(() => {
+    if (speak.attempt) onAttemptRef.current?.(speak.attempt.score);
+  }, [speak.attempt]);
 
   const playMine = async () => {
     if (!uri) return;
