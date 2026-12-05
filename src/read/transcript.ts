@@ -71,7 +71,12 @@ export async function transcribeVideo(
   fromS: number,
   onUpdate: (lines: TimedLine[], doneUntilS: number) => void,
   isCancelled: () => boolean,
+  onStep: (step: string) => void = () => {},
 ): Promise<Transcript> {
+  const step = (msg: string) => {
+    console.log('[Leer]', msg);
+    onStep(msg);
+  };
   const seg = AudioSegmenter;
   if (!seg || !canTranscribe()) throw new TranscribeVideoError('unavailable');
   const lines = [...previous];
@@ -80,11 +85,15 @@ export async function transcribeVideo(
   while (!end) {
     if (isCancelled()) return save(v.name, { source: 'speech', lines, complete: false, nextFromS: from });
     let res;
+    const t0 = Date.now();
+    step(`audio ${Math.round(from)}–${Math.round(from + CHUNK_S)} s`);
     try {
       res = await seg.segmentRange(v.audioUrl, from, CHUNK_S);
     } catch (e) {
+      step(`error de audio: ${String(e)}`);
       throw new TranscribeVideoError(String(e).includes('NO_AUDIO') ? 'noAudio' : 'failed');
     }
+    step(`${res.segments.length} frases en ${((Date.now() - t0) / 1000).toFixed(1)} s${res.end ? ' (fin)' : ''}`);
     end = res.end;
     const segments = [...res.segments];
     let next = from + CHUNK_S;
@@ -92,9 +101,11 @@ export async function transcribeVideo(
       const cut = segments.pop()!;
       next = Math.max(from + 1, cut.startMs / 1000);
     }
-    for (const s of segments) {
+    for (const [i, s] of segments.entries()) {
       if (isCancelled()) return save(v.name, { source: 'speech', lines, complete: false, nextFromS: s.startMs / 1000 });
+      step(`reconociendo ${i + 1}/${segments.length}`);
       const r = await transcribeFile(s.uri);
+      if ('error' in r) step(`reconocimiento: ${r.error}`);
       if ('error' in r) {
         if (r.error === 'audio-capture' || r.error === 'unavailable') throw new TranscribeVideoError('unsupported');
       } else if (r.text) {

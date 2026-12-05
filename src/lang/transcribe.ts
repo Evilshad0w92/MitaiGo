@@ -239,7 +239,7 @@ export function abortTranscription(): void {
 
 /** Codificación PCM de 16 bits (android.media.AudioFormat.ENCODING_PCM_16BIT). */
 const ENCODING_PCM_16BIT = 2;
-const FILE_TIMEOUT_MS = 45_000;
+const FILE_TIMEOUT_MS = 25_000;
 
 /**
  * Transcribe un WAV 16 kHz mono (una frase del video, ya convertida). No usa el micrófono.
@@ -249,6 +249,20 @@ export async function transcribeFile(uri: string): Promise<{ text: string } | { 
   const m = speech();
   if (!m || !canTranscribe()) return { error: 'unavailable' };
   const plan = await recognitionPlan();
+  const first = await recognizeFileOnce(m, uri, plan);
+  // Si el modelo sin conexión falla o no responde con archivos, se reintenta en línea.
+  if (plan.onDevice && 'error' in first && first.error !== 'audio-capture') {
+    console.log('[Leer] reintento en línea tras', first.error);
+    return recognizeFileOnce(m, uri, { onDevice: false });
+  }
+  return first;
+}
+
+function recognizeFileOnce(
+  m: ExpoSpeechRecognitionModuleType,
+  uri: string,
+  plan: RecognitionPlan,
+): Promise<{ text: string } | { error: string }> {
   return new Promise((resolve) => {
     const finals: string[] = [];
     let partial = '';
@@ -267,12 +281,15 @@ export async function transcribeFile(uri: string): Promise<{ text: string } | { 
       }),
       m.addListener('end', () => finish()),
     ];
+    // Algunos servicios no avisan del final con archivos: tras el límite se cancela y se sigue.
     const timer = setTimeout(() => {
+      lastError ??= 'timeout';
       try {
-        m.stop();
+        m.abort();
       } catch {
-        finish();
+        // nada
       }
+      finish();
     }, FILE_TIMEOUT_MS);
     function finish() {
       if (done) return;
@@ -287,13 +304,14 @@ export async function transcribeFile(uri: string): Promise<{ text: string } | { 
       markRecognizerStart();
       m.start(
         startOptions(plan, {
+          continuous: false,
           interimResults: false,
           volumeChangeEventOptions: { enabled: false },
           audioSource: { uri, audioChannels: 1, audioEncoding: ENCODING_PCM_16BIT, sampleRate: 16000 },
         }),
       );
-    } catch {
-      lastError = 'start';
+    } catch (e) {
+      lastError = `start: ${e instanceof Error ? e.message : String(e)}`;
       finish();
     }
   });

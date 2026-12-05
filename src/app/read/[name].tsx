@@ -38,7 +38,7 @@ type Status =
   | { kind: 'loading' }
   | { kind: 'ready'; transcript: Transcript }
   | { kind: 'unavailable' }
-  | { kind: 'working'; doneUntilS: number; lines: TimedLine[] }
+  | { kind: 'working'; doneUntilS: number; lines: TimedLine[]; step?: string }
   | { kind: 'error'; reason: string };
 
 /** Video de Commons con su texto sincronizado, práctica por frase y pausas para practicar. */
@@ -94,8 +94,17 @@ export default function ReadVideo() {
           video,
           previous,
           from,
-          (ls, doneUntilS) => !cancelled.current && setStatus({ kind: 'working', doneUntilS, lines: ls }),
+          (ls, doneUntilS) =>
+            !cancelled.current &&
+            setStatus((st) => ({
+              kind: 'working',
+              doneUntilS,
+              lines: ls,
+              step: st.kind === 'working' ? st.step : undefined,
+            })),
           () => cancelled.current,
+          (stepText) =>
+            !cancelled.current && setStatus((st) => (st.kind === 'working' ? { ...st, step: stepText } : st)),
         );
         if (!cancelled.current) setStatus({ kind: 'ready', transcript: tr });
       } catch (e) {
@@ -186,6 +195,9 @@ export default function ReadVideo() {
             total: formatClock(video.durationS * 1000),
           })}
         </Text>
+      )}
+      {status.kind === 'working' && status.step && (
+        <Text style={[styles.source, { color: theme.muted }]}>{status.step}</Text>
       )}
       {status.kind === 'error' && (
         <View style={styles.gap}>
