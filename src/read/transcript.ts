@@ -131,6 +131,8 @@ export async function transcribeVideo(
       }
       if ('error' in r) {
         if (r.error === 'audio-capture' || r.error === 'unavailable') throw new TranscribeVideoError('unsupported');
+      } else if (!r.text) {
+        step('frase sin texto reconocido');
       } else if (r.text) {
         lines.push({ startS: s.startMs / 1000, endS: s.endMs / 1000, text: r.text });
         onUpdate([...lines], s.endMs / 1000);
