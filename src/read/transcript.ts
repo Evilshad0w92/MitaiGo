@@ -79,6 +79,20 @@ export async function transcribeVideo(
   };
   const seg = AudioSegmenter;
   if (!seg || !canTranscribe()) throw new TranscribeVideoError('unavailable');
+  // Primero se descarga el video al teléfono (con avance); luego se lee por tramos en local.
+  let source: string;
+  step('descargando el video…');
+  const sub = seg.addListener('onProgress', (e) => {
+    if (e.stage === 'download') onStep(`descargando el video… ${Math.round(e.progress * 100)}%`);
+  });
+  try {
+    source = await seg.download(v.audioUrl);
+  } catch (e) {
+    step(`error de descarga: ${String(e)}`);
+    throw new TranscribeVideoError('failed');
+  } finally {
+    sub.remove();
+  }
   const lines = [...previous];
   let from = fromS;
   let end = false;
@@ -88,7 +102,7 @@ export async function transcribeVideo(
     const t0 = Date.now();
     step(`audio ${Math.round(from)}–${Math.round(from + CHUNK_S)} s`);
     try {
-      res = await seg.segmentRange(v.audioUrl, from, CHUNK_S);
+      res = await seg.segmentRange(source, from, CHUNK_S);
     } catch (e) {
       step(`error de audio: ${String(e)}`);
       throw new TranscribeVideoError(String(e).includes('NO_AUDIO') ? 'noAudio' : 'failed');
@@ -118,6 +132,7 @@ export async function transcribeVideo(
     await save(v.name, { source: 'speech', lines, complete: end, nextFromS: from });
     void seg.clearCache().catch(() => {});
   }
+  void seg.clearMedia().catch(() => {});
   if (lines.length === 0) throw new TranscribeVideoError('nothing');
   return { source: 'speech', lines, complete: true };
 }

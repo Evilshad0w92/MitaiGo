@@ -58,6 +58,63 @@ class AudioSegmenterModule : Module() {
       mapOf("segments" to segments, "end" to decoded.reachedEnd)
     }
 
+    /**
+     * Descarga el video a la caché (una vez) para leer su audio desde el teléfono: leerlo
+     * directo por HTTP con MediaExtractor se quedaba colgado en algunas redes móviles.
+     */
+    AsyncFunction("download") { url: String ->
+      val context = appContext.reactContext ?: throw CodedException("NO_CONTEXT", "Sin contexto de Android", null)
+      val dir = File(context.cacheDir, "media").apply { mkdirs() }
+      val file = File(dir, "v_${Integer.toHexString(url.hashCode())}.media")
+      if (file.exists() && file.length() > 0) return@AsyncFunction "file://${file.absolutePath}"
+      val tmp = File(dir, file.name + ".part")
+      try {
+        val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+          setRequestProperty("User-Agent", "MitaiGo/1.0 (language-learning app)")
+          connectTimeout = 20_000
+          readTimeout = 30_000
+          instanceFollowRedirects = true
+        }
+        val total = conn.contentLengthLong
+        conn.inputStream.use { input ->
+          FileOutputStream(tmp).use { out ->
+            val buf = ByteArray(64 * 1024)
+            var read = 0L
+            var last = -1
+            while (true) {
+              val n = input.read(buf)
+              if (n < 0) break
+              out.write(buf, 0, n)
+              read += n
+              if (total > 0) {
+                val pct = (read * 100 / total).toInt()
+                if (pct != last) {
+                  last = pct
+                  sendEvent("onProgress", mapOf("progress" to pct / 100.0, "stage" to "download"))
+                }
+              }
+            }
+          }
+        }
+        conn.disconnect()
+        if (!tmp.renameTo(file)) throw CodedException("SAVE_FAILED", "No se pudo guardar el video", null)
+      } catch (e: CodedException) {
+        tmp.delete()
+        throw e
+      } catch (e: Exception) {
+        tmp.delete()
+        throw CodedException("DOWNLOAD_FAILED", "No se pudo descargar el video: ${e.message}", e)
+      }
+      "file://${file.absolutePath}"
+    }
+
+    /** Borra los videos descargados para transcribir. */
+    AsyncFunction("clearMedia") {
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      File(context.cacheDir, "media").deleteRecursively()
+      true
+    }
+
     /** Borra los WAV temporales de transcripciones anteriores. */
     AsyncFunction("clearCache") {
       val context = appContext.reactContext ?: return@AsyncFunction false
