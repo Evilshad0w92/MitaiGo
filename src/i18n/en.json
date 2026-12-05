@@ -209,5 +209,9 @@
       "failed": "Couldn't transcribe. Check your connection and try again."
     },
     "transcribing": "🎙 Transcribing the audio while you watch… {{done}} of {{total}}"
+  },
+  "word": {
+    "close": "Close",
+    "appearsAs": "Appears as: {{form}}"
   }
 }

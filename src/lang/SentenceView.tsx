@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { UiLanguage } from '../settings/model';
 import { useTheme } from '../ui/theme';
@@ -26,6 +27,7 @@ export function SentenceView({
   size?: number;
 }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [tokens, setTokens] = useState<SentenceToken[] | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -82,9 +84,35 @@ export function SentenceView({
         })}
       </View>
       {sel?.entry && (
-        <Text style={[styles.detail, { color: theme.text }]}>
-          {sel.entry.kanji ?? sel.entry.kana}（{sel.entry.kana} · {romaji(sel.entry.kana)}） — {sel.entry.meaning}
-        </Text>
+        <Modal transparent animationType="fade" onRequestClose={() => setSelected(null)}>
+          <Pressable style={styles.backdrop} onPress={() => setSelected(null)} accessibilityLabel={t('word.close')}>
+            <Pressable style={[styles.card, { backgroundColor: theme.bg, borderColor: theme.border }]}>
+              {sel.entry.kanji && <Text style={[styles.cardKana, { color: theme.muted }]}>{sel.entry.kana}</Text>}
+              <Text style={[styles.cardWord, { color: theme.text }]}>{sel.entry.kanji ?? sel.entry.kana}</Text>
+              <Text style={[styles.cardRomaji, { color: theme.muted }]}>{romaji(sel.entry.kana)}</Text>
+              {sel.surface !== (sel.entry.kanji ?? sel.entry.kana) && (
+                <Text style={[styles.cardNote, { color: theme.muted }]}>
+                  {t('word.appearsAs', { form: sel.surface })}
+                </Text>
+              )}
+              <View style={styles.senses}>
+                {sel.entry.meaning.split(' | ').map((m, k) => (
+                  <Text key={k} style={[styles.sense, { color: theme.text }]}>
+                    {k + 1}. {m}
+                  </Text>
+                ))}
+              </View>
+              <Text style={[styles.cardSource, { color: theme.muted }]}>JMdict</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setSelected(null)}
+                style={[styles.closeBtn, { backgroundColor: theme.surface }]}
+              >
+                <Text style={[styles.closeText, { color: theme.text }]}>{t('word.close')}</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
       )}
     </View>
   );
@@ -99,5 +127,21 @@ const styles = StyleSheet.create({
   ruby: { fontSize: 11, lineHeight: 14 },
   word: { fontSize: 22, lineHeight: 30 },
   plain: { fontSize: 20, lineHeight: 28 },
-  detail: { fontSize: 15, lineHeight: 21 },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  card: { width: '100%', maxWidth: 420, borderRadius: 20, borderWidth: 1, padding: 22, gap: 4 },
+  cardKana: { fontSize: 16 },
+  cardWord: { fontSize: 38, fontWeight: '700' },
+  cardRomaji: { fontSize: 15, fontStyle: 'italic' },
+  cardNote: { fontSize: 13, marginTop: 4 },
+  senses: { marginTop: 12, gap: 6 },
+  sense: { fontSize: 17, lineHeight: 24 },
+  cardSource: { fontSize: 11, marginTop: 10 },
+  closeBtn: { marginTop: 14, minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  closeText: { fontSize: 16, fontWeight: '700' },
 });
